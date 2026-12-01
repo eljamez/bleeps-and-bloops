@@ -127,8 +127,9 @@ cp /path/to/bleeps-and-bloops/examples/orca.project.yaml orca.project.yaml`}</co
             <code>runtime: bots</code> only after the group exists.
           </p>
           <p>
-            Create the Bleeps bot in Orca, then paste one prompt that proposes
-            the rest of the crew. The steps and the prompt are on{" "}
+            Create this project&apos;s lead in Orca, then paste one prompt. The
+            first project creates the shared crew. A later project reuses it.
+            The steps and the prompt are on{" "}
             <a href="/start/bots">Set up the bots</a>.
           </p>
         </div>

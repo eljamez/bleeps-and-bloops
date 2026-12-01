@@ -24,7 +24,7 @@ Orca on the latest version, on the computer `host` names. Claude Code or another
 
 ## Create the bots
 
-In the app: Bots, +, New bot or group, New bot. Make Bleeps first. Give it the purpose below, pick the computer and the agent, then press Create. Nothing exists until you do.
+In the app: Bots, +, New bot or group, New bot. Make this project's lead first (`Bleeps - <project>` when several projects share the crew). The offer lines below create a bot that does not exist yet. Do not run one for a bot `orca bot list` already shows. Give it the purpose below, pick the computer and the agent, then press Create. Nothing exists until you do. The steps are [Set up the crew as Orca bots](bots-setup.md).
 
 The offer commands show a card in a bot's chat. They create nothing until you press Create bot. Run them from Bleeps' own chat, not from the group room. A room does not show the card. Skip Zap's offer unless `zap` is `on`.
 
@@ -92,9 +92,11 @@ Before saving an automation, list the events that bot can hear. The list grows w
 orca automations trigger-options --bot bleeps
 ```
 
-## One group
+## One group per project
 
-No documented CLI creates a group. In the app: Bots, +, New bot or group, New group. Name it Bleeps. Members, in handoff order: bleeps, beep, buzz, blip, chip, ping, boop, bloops. Zap joins only when `zap` is `on`. Echo is not a member. Names have to be distinct. At least one member lives on the computer that hosts the group.
+No documented CLI creates a group. In the app: Bots, +, New bot or group, New group. A group has no project field. A bot can be in more than one group, and it cannot be listed twice in the same group. The steps for a shared crew are [Set up the crew as Orca bots](bots-setup.md): one lead per project, named `Bleeps - <project>`, and one group per project whose members are that lead plus the shared crew.
+
+For a single project the group can be named Bleeps and the lead can be named bleeps. Members, in handoff order: the lead, beep, buzz, blip, chip, ping, boop, bloops. Zap joins only when `zap` is `on`. Echo is not a member. Names in one group have to be distinct. At least one member lives on the computer that hosts the group. The handoff lines below address the lead as `bot:bleeps`. When the lead's name is not bleeps, `orca bot list` prints the address to use.
 
 Inside the room, mention a bot with `@Name`. The same handoff from a bot's own chat:
 

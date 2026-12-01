@@ -128,7 +128,9 @@ test("setup pages link to the bots setup", async ({ page }) => {
 test("bots setup page shows the bootstrap prompt and copies it", async ({ page }) => {
   await page.goto("/start/bots");
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  const prompt = page.getByText(/You are setting up the rest of the Bleeps and Bloops crew/);
+  const prompt = page.getByText(
+    /You are setting up Bleeps and Bloops for this checkout/,
+  );
   await expect(prompt).toBeVisible();
   await page.getByRole("button", { name: "Copy prompt" }).click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();

@@ -25,18 +25,20 @@ export default function StartBotsPage() {
           Optional. Do this after <a href="/start/new">a new project</a> or{" "}
           <a href="/start/existing">an existing one</a> already has{" "}
           <code>develop</code>, the <code>orca.yaml</code> symlink, and{" "}
-          <code>orca.project.yaml</code>. <code>runtime</code> defaults to{" "}
+          <code>orca.project.yaml</code>. Several projects share one crew.
+          This project gets its own lead, named <code>Bleeps - &lt;project&gt;</code>,
+          and its own group. <code>runtime</code> defaults to{" "}
           {system.defaults.runtime}. Set <code>runtime: bots</code> only when
-          the group exists. The same steps are in{" "}
+          this project&apos;s group exists. The same steps are in{" "}
           <a href={links.botsSetup}>the setup notes</a>. The command list is{" "}
           <a href={links.bots}>how to run the crew as bots</a>.{" "}
           <code>python3 scripts/bots print</code> prints that list and does not
-          run it.
+          run it. <code>orca bot list</code> shows the bots that already exist.
         </p>
       </header>
 
-      <Section id="bleeps" index="01" title="Create Bleeps by hand">
-        <ol className="flow" aria-label="Create the Bleeps bot">
+      <Section id="bleeps" index="01" title="Create this project's lead by hand">
+        <ol className="flow" aria-label="Create this project's lead bot">
           <Step title="Open New bot">
             <p>
               In the sidebar&apos;s Bots section, select + (New bot or group),
@@ -48,11 +50,11 @@ export default function StartBotsPage() {
           <Step title="Fill the dialog">
             <ul className="tasks">
               <li>
-                Name: <code>Bleeps</code>. There is no Handle field. You mention
-                this bot as <code>@Bleeps</code>.
+                Name: <code>Bleeps - &lt;project&gt;</code>. A second project
+                gets its own lead. There is no Handle field.
               </li>
               <li>
-                Who it is and what it does: Coordinates the crew in one group
+                Who it is and what it does: Coordinates this project&apos;s crew
                 and does not do their jobs. The field&apos;s accessible name is
                 Identity.
               </li>
@@ -62,34 +64,39 @@ export default function StartBotsPage() {
                 <code>claude</code> in <code>orca.yaml</code>.
               </li>
               <li>
-                Model: <code>orca.yaml</code> has no Bleeps row. Leave the model
+                Model: <code>orca.yaml</code> has no lead row. Leave the model
                 shown beside Claude Code. Worker models come later from{" "}
                 <code>python3 scripts/providers show &lt;role&gt;</code>.
               </li>
             </ul>
             <p>
-              Select Create. The Folder line is the bot&apos;s folder on that
-              computer, where <code>SOUL.md</code> lives. It is not the git
-              repository.
+              Select Create. The Folder line is this lead&apos;s folder, where
+              its own <code>SOUL.md</code> lives. A soul is per bot, not per
+              project. Project settings stay in <code>orca.project.yaml</code>.
             </p>
           </Step>
-          <Step title="Give Bleeps the project, the tickets, and a soul">
+          <Step title="Link this project">
             <p>
-              Open the bot&apos;s settings. Permissions: Ask for approval. A new
-              bot starts at Full access, and there is no command that changes
-              it. Skills, Link a project: the checkout that contains{" "}
-              <code>.agents/skills</code> and <code>bots/</code>, and the
-              repository the crew will edit when that is a different one. Soul:
-              replace <code>SOUL.md</code> with <code>bots/bleeps/SOUL.md</code>.
+              Open the lead&apos;s settings. Permissions: Ask for approval. A
+              new bot starts at Full access, and there is no command that
+              changes it. Skills, Link a project: this project, and the checkout
+              that contains <code>.agents/skills</code> when that is a different
+              repository. A bot can link up to 20 projects. Every linked
+              project&apos;s skills load on every chat, so leave the shared crew
+              on the factory checkout unless you need this project&apos;s skills
+              there. Soul: paste <code>bots/bleeps/SOUL.md</code> only while the
+              file is still the starter line.
             </p>
             <p>
               Connectors: sign in to Orca, then Add a connector, GitHub, Connect
-              GitHub, Install the Orca app, Turn on for your bot. Or from this
-              bot&apos;s chat, <code>orca bot connectors --offer github</code>.
-              Connect Linear the same way only when <code>ticket_sources</code>{" "}
-              includes <code>linear</code>. Jira, Discord, and a GitHub Project
-              stay on <code>scripts/intake</code>. Leave Look around on. The
-              group waits until the other bots exist.
+              GitHub, Install the Orca app on this repository, Turn on for your
+              bot. Or from this lead&apos;s chat,{" "}
+              <code>orca bot connectors --offer github</code>. Connect Linear
+              the same way only when <code>ticket_sources</code> includes{" "}
+              <code>linear</code>. A worker in another repository is{" "}
+              <code>orca orchestration worker-start --repo</code> with{" "}
+              <code>--worktree new-child</code>. <code>--repo</code> is rejected
+              for a worktree that already exists.
             </p>
           </Step>
         </ol>
@@ -98,7 +105,7 @@ export default function StartBotsPage() {
       <Section id="prompt" index="02" title="Paste one prompt">
         <div className="stack">
           <p>
-            Open Bleeps so you are in its Home chat, not a group room. Paste
+            Open the lead so you are in its Home chat, not a group room. Paste
             this prompt. It is <code>bots/bootstrap-prompt.md</code>, the same
             file the setup notes include. <code>python3 scripts/bots prompt</code>{" "}
             prints it. <code>python3 scripts/bots check</code> fails when the
@@ -106,12 +113,14 @@ export default function StartBotsPage() {
           </p>
           <p>
             The prompt reads <code>orca.yaml</code> and{" "}
-            <code>orca.project.yaml</code>, then uses{" "}
-            <code>python3 scripts/bots print</code>. It proposes each other bot
-            with <code>orca bot create --offer</code> and waits until you press
-            Create bot. Echo stays a fresh Claude Code worker, not a bot. Zap
-            is included only when <code>zap</code> is on. You create the group
-            when it asks: New group, name Bleeps, members in handoff order.
+            <code>orca.project.yaml</code>, then <code>orca bot list</code>. The
+            first project creates any missing crew bot with{" "}
+            <code>orca bot create --offer</code> and waits until you press
+            Create bot. A later project reuses those bots and does not replace
+            a soul. Echo stays a fresh Claude Code worker, not a bot. Zap is
+            included only when <code>zap</code> is on. You create this
+            project&apos;s group when it asks: New group, members are this lead
+            and the shared crew. A bot can be in more than one group.
           </p>
           <CopyPrompt text={prompt} />
           <pre>
@@ -145,23 +154,30 @@ export default function StartBotsPage() {
               <code>copilot</code> only when that reviewer is installed.
             </li>
             <li>
-              Enable the automations the prompt saved disabled, after{" "}
-              <code>orca automations trigger-options</code> lists the event.
+              Enable this project&apos;s automations after{" "}
+              <code>orca automations trigger-options</code> lists the event. A
+              GitHub rule takes <code>in=owner/name</code>. A schedule does not,
+              so each project gets its own schedule whose prompt names that
+              checkout. Leave another project&apos;s automation in place.
             </li>
           </ul>
           <p>
-            To pause one bot, turn Active off in its settings. Pause one
-            automation in its panel. To stop every bot, turn off Settings, Bots,
-            Enable bots. Delete bot removes one. Set{" "}
-            <code>BLEEPS_AUTOMERGE</code> to anything other than <code>on</code>{" "}
-            to stop the lane, or add <code>bleeps:hold</code> to one pull
-            request. No single kill command is documented.
+            To pause one bot, turn Active off in its settings. That pauses it
+            for every project that shares it. Pause one automation in its panel
+            to stop one project&apos;s schedule. To stop every bot, turn off
+            Settings, Bots, Enable bots. Delete bot removes one bot from every
+            group. Set <code>BLEEPS_AUTOMERGE</code> to anything other than{" "}
+            <code>on</code> to stop this project&apos;s lane, or add{" "}
+            <code>bleeps:hold</code> to one pull request. No single kill command
+            is documented.
           </p>
           <p>
             The New bot dialog has no Handle field and no separate model field.
             The model names inside the Agent submenu are not listed here.
             Permission mode is not on that dialog, and no bot command sets it.
-            No command creates a group.
+            No command creates a group. If the 20 project cap is full, or this
+            project must not share the crew, use a separate crew with different
+            names. Do not start that unless you mean to.
           </p>
           <p>
             <a href="/using-bleeps">Day to day with Bleeps</a>

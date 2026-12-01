@@ -217,14 +217,15 @@ export function BotsNote() {
         workspace launches from a GitHub issue.
       </p>
       <p>
-        Set <code>runtime: bots</code> when you want the crew as Orca bots in
-        one group. Bleeps coordinates. Beep plans. Buzz builds. Blip runs the
-        suites. Chip scouts. Ping reviews. Boop opens chores. Bloops merges.
-        Echo stays a fresh worker for each verify, so the verifier does not
-        share the writer&apos;s chat. Zap joins only when <code>zap</code> is
-        on.         <code>python3 scripts/bots print</code> shows the create,
-        automation, and handoff commands. It does not run them. Create Bleeps,
-        then paste one prompt. The steps are{" "}
+        Set <code>runtime: bots</code> when you want the crew as Orca bots.
+        Several projects share one crew. Each project has its own lead and its
+        own group. Beep plans. Buzz builds. Blip runs the suites. Chip scouts.
+        Ping reviews. Boop opens chores. Bloops merges. Echo stays a fresh
+        worker for each verify, so the verifier does not share the
+        writer&apos;s chat. Zap joins only when <code>zap</code> is on.{" "}
+        <code>python3 scripts/bots print</code> shows the create, automation,
+        and handoff commands. It does not run them. Create this project&apos;s
+        lead, then paste one prompt. The steps are{" "}
         <a href="/start/bots">Set up the bots</a>. The command list is{" "}
         <a href={links.bots}>how to run the crew as bots</a>.
       </p>
