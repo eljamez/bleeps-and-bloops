@@ -27,9 +27,9 @@ export const links = {
 };
 
 const nav = [
+  { href: "/start", id: "setup", label: "Set up" },
   { href: "/start/new", id: "new", label: "New project" },
   { href: "/start/existing", id: "existing", label: "Existing project" },
-  { href: "/start/bots", id: "bots", label: "Bots" },
   { href: "/using-bleeps", id: "using", label: "Day to day" },
 ] as const;
 
@@ -91,6 +91,8 @@ export function SiteShell({
             improve the crew.
           </p>
           <p>
+            <a href="/start">Set it up on your project</a>
+            {" · "}
             <a href="/start/new">Start a new project</a>
             {" · "}
             <a href="/start/existing">Add it to an existing project</a>

@@ -11,6 +11,7 @@ Plan for Bleeps, the orchestrator behind the Bleeps and Bloops brand. Bloops mer
 - [Open questions](open-questions.md)
 - [Decisions](decisions/README.md) — veto list, including [0010: Bleeps runs the crew](decisions/0010-bleeps-runs-the-crew-bloops-reflects.md) and [0011: Scripts first](decisions/0011-scripts-first.md)
 - [Primitives](primitives.md)
+- [Set it up on your project](setup.md)
 - [Using Bleeps](using-bleeps.md)
 - [Where it runs](where-it-runs.md)
 - [Orca bots](bots.md) — optional runtime. The default stays `issueCommand`. The steps are [Set up the crew as Orca bots](bots-setup.md)

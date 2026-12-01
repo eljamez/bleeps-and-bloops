@@ -339,11 +339,45 @@ def page_problems() -> list[str]:
         if "GitHub is required" not in read(page):
             found.append(f"start/{name} must say GitHub is required")
     bots_page = app / "start" / "bots" / "page.tsx"
-    need(bots_page, "bots/bootstrap-prompt.md")
-    need(bots_page, "readFileSync")
-    need(bots_page, "CopyPrompt")
-    need(bots_page, "Ask for approval")
-    need(shell, "/start/bots")
+    guide = app / "setup-guide.tsx"
+    need(guide, "docs/setup.md")
+    need(guide, "bots/bootstrap-prompt.md")
+    need(guide, "readFileSync")
+    need(guide, "CopyPrompt")
+    need(bots_page, "SetupGuide")
+    need(app / "start" / "page.tsx", "SetupGuide")
+    need(shell, 'href: "/start"')
+    need(home, 'href="/start"')
+    setup = read(ROOT / "docs" / "setup.md")
+    readme = read(ROOT / "README.md")
+    start_mark = "<!-- setup:start -->"
+    end_mark = "<!-- setup:end -->"
+    if start_mark not in readme or end_mark not in readme:
+        found.append("README.md must wrap docs/setup.md")
+    else:
+        embedded = readme.split(start_mark, 1)[1].split(end_mark, 1)[0].strip("\n")
+        if embedded + "\n" != setup:
+            found.append("README.md setup section drifted from docs/setup.md")
+    for heading in (
+        "## Prerequisites",
+        "## Add the project",
+        "## Branches and protection",
+        "## Create the lead",
+        "## Paste the prompt",
+        "## Create the group",
+        "## Automations",
+        "## Optional: the chore lane",
+        "## Optional: an outside reviewer",
+        "## Check it worked",
+        "## Pause or stop",
+        "## When something fails",
+        "Ask for approval",
+        "BLEEPS_APP_ID",
+        "python3 scripts/bots check",
+        "python3 scripts/bots prompt",
+    ):
+        if heading not in setup:
+            found.append(f"docs/setup.md is missing {heading}")
 
     number = re.compile(r"defaults? to \d+|\(default \d+\)")
     for path in app.rglob("*.tsx"):

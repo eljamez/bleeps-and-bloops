@@ -16,7 +16,8 @@ const pages = [
   { path: "/", heading: "Bleeps and Bloops" },
   { path: "/start/new", heading: "Start a new project" },
   { path: "/start/existing", heading: "Add Bleeps to an existing project" },
-  { path: "/start/bots", heading: "Set up the bots" },
+  { path: "/start", heading: "Set it up on your project" },
+  { path: "/start/bots", heading: "Set it up on your project" },
   { path: "/using-bleeps", heading: "Day to day" },
 ] as const;
 
@@ -121,12 +122,18 @@ test("setup pages link to the bots setup", async ({ page }) => {
     await page.goto(path);
     await page.locator("#bots").getByRole("link", { name: "Set up the bots" }).click();
     await expect(page).toHaveURL("/start/bots");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Set up the bots");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Set it up on your project");
   }
 });
 
-test("bots setup page shows the bootstrap prompt and copies it", async ({ page }) => {
-  await page.goto("/start/bots");
+test("setup guide is the same on /start and /start/bots and copies the prompt", async ({ page }) => {
+  for (const path of ["/start", "/start/bots"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: "Prerequisites" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Check it worked" })).toBeVisible();
+    await expect(page.getByText("BLEEPS_APP_ID").first()).toBeVisible();
+  }
+  await page.goto("/start");
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   const prompt = page.getByText(
     /You are setting up Bleeps and Bloops for this checkout/,

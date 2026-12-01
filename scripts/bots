@@ -518,16 +518,18 @@ def prompt_problems(root: Path) -> list[str]:
         ):
             if needle not in doc:
                 found.append(f"docs/bots-setup.md is missing {needle}")
-    page = root / "site" / "app" / "start" / "bots" / "page.tsx"
+    page = root / "site" / "app" / "setup-guide.tsx"
     if not page.exists():
-        found.append("missing site/app/start/bots/page.tsx")
+        found.append("missing site/app/setup-guide.tsx")
     else:
         text = page.read_text()
         if "bots/bootstrap-prompt.md" not in text or "readFileSync" not in text:
-            found.append("the bots setup page must read bots/bootstrap-prompt.md")
+            found.append("the setup guide must read bots/bootstrap-prompt.md")
+        if "docs/setup.md" not in text:
+            found.append("the setup guide must read docs/setup.md")
         first = prompt.splitlines()[0]
         if first and first in text:
-            found.append("the bots setup page hardcodes the prompt; read the file")
+            found.append("the setup guide hardcodes the prompt; read the file")
     return found
 
 

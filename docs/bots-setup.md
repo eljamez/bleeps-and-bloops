@@ -1,5 +1,7 @@
 # Set up the crew as Orca bots
 
+The full walkthrough, in order, is [Set it up on your project](setup.md). This page is the bots detail that walkthrough pastes.
+
 Optional. This is part of [Using Bleeps](using-bleeps.md), after the repository has `develop`, the `orca.yaml` symlink, and `orca.project.yaml`. The default runtime stays `issue-command`. Set `runtime: bots` only when this project's group exists.
 
 Several projects share one crew. Each project gets its own lead bot, named `Bleeps - <project>`, and its own group. Beep, Buzz, Blip, Chip, Ping, Boop, Bloops, and Zap (only when `zap: on`) are created once. A later project reuses them. Differences (`chore_lane`, `zap`, `review_external`, `ticket_sources`, and any pipeline tweak) stay in that project's `orca.project.yaml`. The souls stay generic and read that file on each run.
