@@ -14,7 +14,8 @@ Open the page that owns the task:
 - [Architecture](docs/architecture.md)
 - [Decisions](docs/decisions/README.md) — veto list; read it before proposing a new primitive
 - [Orca config](orca.yaml) — factory config, built for Orca. See [0007](docs/decisions/0007-bleeps-is-built-for-orca.md)
-- [Crew](docs/decisions/0010-bleeps-runs-the-crew-bloops-reflects.md) — Beep, Buzz, Blip, Echo, Chip, Bloops
+- [Crew](docs/decisions/0010-bleeps-runs-the-crew-bloops-reflects.md) — Beep, Buzz, Blip, Echo, Chip, Ping, Boop, Bloops, Zap
+- [Chore lane](docs/decisions/0017-chore-lane.md) — opt-in. The workflow merges a pass. No unticketed features.
 - [Beep](agents/beep/ROLE.md) — plans. No product code.
 - [Buzz](agents/buzz/ROLE.md) — implements. Does not certify.
 - [Blip](agents/blip/ROLE.md) — tests. A red suite loops in the run. Green tests still gate the merge.
@@ -22,6 +23,8 @@ Open the page that owns the task:
 - [Chip](agents/chip/ROLE.md) — scout.
 - [Bloops](agents/bloops/ROLE.md) — merges and reflects.
 - [Where it runs](docs/where-it-runs.md)
+- [Orca bots](docs/bots.md) — optional. `runtime` defaults to `issue-command`. See [0016](docs/decisions/0016-orca-bots.md)
+- [Set up the bots](docs/bots-setup.md) — create Bleeps, then paste `bots/bootstrap-prompt.md`
 - [Primitives](docs/primitives.md)
 - [Using Bleeps](docs/using-bleeps.md)
 - [Tickets](docs/tickets.md) — GitHub, GitHub Projects, Jira, Discord, Linear. One intake path.

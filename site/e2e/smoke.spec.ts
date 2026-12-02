@@ -7,7 +7,7 @@ const facts = JSON.parse(readFileSync(join(process.cwd(), "system-facts.json"), 
   crew: { name: string }[];
   ticketSources: { label: string }[];
   fixRounds: number;
-  defaults: { host: string };
+  defaults: { host: string; runtime: string };
 };
 
 const REPO = "https://github.com/eljamez/bleeps-and-bloops";
@@ -16,6 +16,8 @@ const pages = [
   { path: "/", heading: "Bleeps and Bloops" },
   { path: "/start/new", heading: "Start a new project" },
   { path: "/start/existing", heading: "Add Bleeps to an existing project" },
+  { path: "/start", heading: "Set it up on your project" },
+  { path: "/start/bots", heading: "Set it up on your project" },
   { path: "/using-bleeps", heading: "Day to day" },
 ] as const;
 
@@ -115,6 +117,47 @@ test("setup pages require GitHub and name the other ticket sources", async ({ pa
   }
 });
 
+test("setup pages link to the bots setup", async ({ page }) => {
+  for (const path of ["/start/new", "/start/existing"]) {
+    await page.goto(path);
+    await page.locator("#bots").getByRole("link", { name: "Set up the bots" }).click();
+    await expect(page).toHaveURL("/start/bots");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Set it up on your project");
+  }
+});
+
+test("setup guide is the same on /start and /start/bots and copies the prompt", async ({ page }) => {
+  for (const path of ["/start", "/start/bots"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: "Prerequisites" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Check it worked" })).toBeVisible();
+    await expect(page.getByText("BLEEPS_APP_ID").first()).toBeVisible();
+  }
+  await page.goto("/start");
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const prompt = page.getByText(
+    /You are setting up Bleeps and Bloops for this checkout/,
+  );
+  await expect(prompt).toBeVisible();
+  await page.getByRole("button", { name: "Copy prompt" }).click();
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain("orca bot create --offer");
+  expect(copied).toContain("Echo is a fresh Claude Code worker");
+  expect(copied).not.toContain("James");
+});
+
+test("home and day-to-day pages explain the optional bots runtime", async ({ page }) => {
+  for (const path of ["/", "/using-bleeps"]) {
+    await page.goto(path);
+    await expect(
+      page.getByRole("heading", { name: "Optional: run the crew as Orca bots" }),
+    ).toBeVisible();
+    await expect(page.getByText(new RegExp(`defaults to ${facts.defaults.runtime}`)).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "how to run the crew as bots" })).toBeVisible();
+  }
+});
+
 test("usage page explains intake and Chip posting findings", async ({ page }) => {
   await page.goto("/using-bleeps");
   await expect(page.getByText(/scripts\/intake writes one/)).toBeVisible();
@@ -133,7 +176,7 @@ test("home page sends a red suite back into the run", async ({ page }) => {
 
 test("usage page explains Blip and the patrol switch", async ({ page }) => {
   await page.goto("/using-bleeps");
-  await expect(page.getByRole("heading", { name: "The crew" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "The crew", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Blip" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "The patrol" })).toBeVisible();
   const crew = page.locator("#crew");
@@ -145,6 +188,6 @@ test("usage page explains Blip and the patrol switch", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByText(/Green tests are a hard gate before auto-merge/)).toBeVisible();
   await expect(page.getByText(/A red suite does not stop the run/)).toBeVisible();
-  await expect(page.getByText(/Nothing merges while tests are red/)).toBeVisible();
+    await expect(page.locator("#blip").getByText(/Nothing merges while tests are red/)).toBeVisible();
   await expect(page.getByText(/The patrol is per project/)).toBeVisible();
 });

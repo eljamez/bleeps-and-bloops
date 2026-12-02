@@ -3,7 +3,7 @@
 
 The site renders site/system-facts.json. This script derives the same
 facts from the crew table, ticketlib, the fix loop, decision 0011, the
-scout, scripts/providers, and examples/orca.project.yaml, then compares. It also checks
+scout, scripts/bots, scripts/providers, and examples/orca.project.yaml, then compares. It also checks
 that the pages actually render that file.
 
 ponytail: label needles for ticket sources are a short map, not a
@@ -59,6 +59,15 @@ EXTRA_KEYS = {
     "bloops_provider",
     "bloops_model",
     "bloops_tier",
+    "ping_provider",
+    "ping_model",
+    "ping_tier",
+    "boop_provider",
+    "boop_model",
+    "boop_tier",
+    "zap_provider",
+    "zap_model",
+    "zap_tier",
 }
 
 LABEL_NEEDLES = {
@@ -164,7 +173,9 @@ def provider_roles() -> list[dict[str, str]]:
 
 def derive() -> dict:
     scout = ROOT / "scripts" / "bleeps-scout"
+    bots = ROOT / "scripts" / "bots"
     providers = ROOT / "scripts" / "providers"
+    lane = ROOT / "scripts" / "chore-lane"
     roles = provider_roles()
     chip = next(role for role in roles if role["name"] == "Chip")
     return {
@@ -176,12 +187,17 @@ def derive() -> dict:
         "defaults": {
             "proactive": get_default(scout, "proactive"),
             "host": get_default(scout, "host"),
+            "runtime": get_default(bots, "runtime"),
             "scout_cap": get_default(scout, "scout_cap"),
             "scout_schedule": get_default(scout, "scout_schedule"),
             "scout_time": get_default(scout, "scout_time"),
             "router": get_default(providers, "router"),
             "scout_provider": chip["provider"],
             "jev_url": get_default(providers, "jev_url"),
+            "chore_lane": get_default(lane, "chore_lane"),
+            "chore_lane_classes": get_default(lane, "chore_lane_classes"),
+            "review_external": get_default(lane, "review_external"),
+            "zap": get_default(lane, "zap"),
         },
     }
 
@@ -262,6 +278,8 @@ def problems(facts: dict, derived: dict) -> list[str]:
     for token in ("{{sources}}", "{{fixRounds}}", "scripts/fix-loop", "scripts/merge-pr", "Ready to ship"):
         if token not in pipeline:
             bad(f"pipeline is missing {token}")
+    if "Grok Bot" in pipeline:
+        bad("pipeline still says a Grok Bot watches the queue")
     for name in derived["crew"]:
         if name not in pipeline:
             bad(f"pipeline does not name {name}")
@@ -301,13 +319,65 @@ def page_problems() -> list[str]:
     need(shell, "system.defaults.host")
     need(shell, "function HostNote")
     need(using, "system.defaults.host")
+    need(shell, "system.defaults.runtime")
+    need(shell, "system.defaults.chore_lane")
+    need(shell, "system.defaults.review_external")
+    need(shell, "system.defaults.zap")
+    need(shell, "function BotsNote")
+    need(using, "Optional: run the crew as Orca bots")
+    need(using, "BotsNote")
+    need(home, "Optional: run the crew as Orca bots")
+    need(home, "BotsNote")
+    if "Grok Bot watches" in read(ROOT / "docs" / "flow.md"):
+        found.append("docs/flow.md still says Grok Bot watches the queue")
     for name in ("new", "existing"):
         page = app / "start" / name / "page.tsx"
         renders_sources(page)
         need(page, "ConfigKeys")
         need(page, "HostNote")
+        need(page, "/start/bots")
         if "GitHub is required" not in read(page):
             found.append(f"start/{name} must say GitHub is required")
+    bots_page = app / "start" / "bots" / "page.tsx"
+    guide = app / "setup-guide.tsx"
+    need(guide, "docs/setup.md")
+    need(guide, "bots/bootstrap-prompt.md")
+    need(guide, "readFileSync")
+    need(guide, "CopyPrompt")
+    need(bots_page, "SetupGuide")
+    need(app / "start" / "page.tsx", "SetupGuide")
+    need(shell, 'href: "/start"')
+    need(home, 'href="/start"')
+    setup = read(ROOT / "docs" / "setup.md")
+    readme = read(ROOT / "README.md")
+    start_mark = "<!-- setup:start -->"
+    end_mark = "<!-- setup:end -->"
+    if start_mark not in readme or end_mark not in readme:
+        found.append("README.md must wrap docs/setup.md")
+    else:
+        embedded = readme.split(start_mark, 1)[1].split(end_mark, 1)[0].strip("\n")
+        if embedded + "\n" != setup:
+            found.append("README.md setup section drifted from docs/setup.md")
+    for heading in (
+        "## Prerequisites",
+        "## Add the project",
+        "## Branches and protection",
+        "## Create the lead",
+        "## Paste the prompt",
+        "## Create the group",
+        "## Automations",
+        "## Optional: the chore lane",
+        "## Optional: an outside reviewer",
+        "## Check it worked",
+        "## Pause or stop",
+        "## When something fails",
+        "Ask for approval",
+        "BLEEPS_APP_ID",
+        "python3 scripts/bots check",
+        "python3 scripts/bots prompt",
+    ):
+        if heading not in setup:
+            found.append(f"docs/setup.md is missing {heading}")
 
     number = re.compile(r"defaults? to \d+|\(default \d+\)")
     for path in app.rglob("*.tsx"):

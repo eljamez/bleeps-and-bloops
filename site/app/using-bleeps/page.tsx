@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import system, { sourceList } from "../system";
-import { ConfigKeys, Section, SiteShell, links, wrap } from "../shell";
+import { BotsNote, ConfigKeys, Section, SiteShell, links, wrap } from "../shell";
 
 export const dynamic = "force-static";
 
@@ -22,6 +22,7 @@ const jumps = [
   ["#main", "Main"],
   ["#guardrails", "Guardrails"],
   ["#friction", "Friction"],
+  ["#bots", "Bots"],
   ["#patrol", "Patrol"],
 ] as const;
 
@@ -197,11 +198,10 @@ export default function UsingBleepsPage() {
             issue.
           </p>
           <p>
-            Layered review is CodeRabbit for style and obvious bugs, Devin
-            optionally for an end-to-end pass after its noise is calibrated,
-            and Claude Code for architecture fit. Grok Bot watches the
-            pull-request queue, failing CI, and review nudges. That layer is
-            Phase 2. The bot is planned.
+            Ping posts one summary on a pull request into <code>develop</code>{" "}
+            when you run the crew as bots. <code>review_external</code> defaults
+            to {system.defaults.review_external}. That installs nothing. Count
+            a review only when it actually ran.
           </p>
         </div>
       </Section>
@@ -223,10 +223,12 @@ export default function UsingBleepsPage() {
             those files in place.
           </p>
           <p>
-            <code>scripts/merge-pr</code> reports whether the gates passed. It
-            does not turn on GitHub auto-merge. Whether that setting is on is
-            still an open question. <code>--apply</code> does not merge. High
-            risk waits for you.
+            <code>scripts/merge-pr</code> reports whether the gates passed.
+            <code>--apply</code> does not merge. High risk waits for you.{" "}
+            <code>chore_lane</code> defaults to {system.defaults.chore_lane}.
+            Turn it on and the workflow squash-merges a chore the script
+            accepts. You still merge everything else. The steps are the{" "}
+            <a href={links.lane}>chore lane setup</a>.
           </p>
           <p>
             After a real merge, the script asks <code>bleeps health</code> for
@@ -299,7 +301,11 @@ export default function UsingBleepsPage() {
         </div>
       </Section>
 
-      <Section id="patrol" index="11" title="The patrol">
+      <Section id="bots" index="11" title="Optional: run the crew as Orca bots">
+        <BotsNote />
+      </Section>
+
+      <Section id="patrol" index="12" title="The patrol">
         <div className="stack">
           <p>
             Chip patrols on a schedule. The scans are failing tests, a test
@@ -327,7 +333,10 @@ export default function UsingBleepsPage() {
           <p>
             The schedule is an Orca automation, not a key inside{" "}
             <code>orca.yaml</code>. Chip&apos;s provider defaults to{" "}
-            {system.defaults.scout_provider}. This prints the command and then
+            {system.defaults.scout_provider}. When <code>runtime</code> is{" "}
+            {system.defaults.runtime}, this prints a project automation. Set{" "}
+            <code>runtime: bots</code> and the same command prints Chip&apos;s
+            bot automation instead. This prints the command and then
             creates it:
           </p>
           <pre>

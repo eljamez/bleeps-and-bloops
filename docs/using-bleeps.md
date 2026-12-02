@@ -25,13 +25,15 @@ Create `develop` if the repository does not have it. This repository already use
 
 Protect `main` so only the owner can merge into it. Agents do not push to `main`, and they do not open a pull request against it.
 
-Auto-merge into `develop` is the goal, and only when the [gates](flow.md) pass: required checks green, verify verdict "Ready to ship", layered reviews with no blocking findings, and no guardrail touched without a human sign-off. Label rules can still keep a ticket from auto-merging.
-
-Turning auto-merge on in GitHub is Phase 3. Leave it off until the checks and the ship-pr script exist. Required checks are one gate. The verify verdict and the deployed SHA are gates of their own.
+A feature pull request targets `develop` and waits for you. The [chore lane](decisions/0017-chore-lane.md) is the only automatic merge, and only when you set `chore_lane: on`. The workflow squash-merges a pass from `scripts/chore-lane`. `scripts/merge-pr --apply` does not merge. The GitHub settings are in [chore lane setup](chore-lane-setup.md). `review_external` defaults to `none`. Zap defaults to off and never merges `main`.
 
 ### Shared config
 
-One shared [`orca.yaml`](../orca.yaml) is the factory config. `issueCommand` is the kick-off. `scripts.setup` installs dependencies when Orca creates a worktree. Orca does not merge a second yaml. Your repository symlinks `orca.yaml` and commits `orca.project.yaml` for install, test, typecheck, and `host`. Copy [examples/orca.project.yaml](../examples/orca.project.yaml). See [0001](decisions/0001-shared-factory-config.md), [0007](decisions/0007-bleeps-is-built-for-orca.md), and [where it runs](where-it-runs.md).
+One shared [`orca.yaml`](../orca.yaml) is the factory config. `issueCommand` is the kick-off. `scripts.setup` installs dependencies when Orca creates a worktree. Orca does not merge a second yaml. Your repository symlinks `orca.yaml` and commits `orca.project.yaml` for install, test, typecheck, `host`, and `runtime`. `runtime` defaults to `issue-command`. `bots` is optional and runs the crew as Orca bots in one group. Copy [examples/orca.project.yaml](../examples/orca.project.yaml). See [0001](decisions/0001-shared-factory-config.md), [0007](decisions/0007-bleeps-is-built-for-orca.md), [0016](decisions/0016-orca-bots.md), and [where it runs](where-it-runs.md).
+
+### Crew as bots
+
+Do this when you want the crew standing in Orca. Several projects share one crew. Each project has its own lead, named `Bleeps - <project>`, and its own group. The steps, in order, are [Set it up on your project](setup.md). The bots detail is [Set up the crew as Orca bots](bots-setup.md): create that lead in the app, paste [bots/bootstrap-prompt.md](../bots/bootstrap-prompt.md) into its chat, then finish the lane settings in [chore lane setup](chore-lane-setup.md). The first project creates the crew. A later project reuses it and does not overwrite a soul. [Run the crew as Orca bots](bots.md) is the command list. `python3 scripts/bots print` prints it and does not run it. Leave `runtime` at `issue-command` until that project's group exists.
 
 The 2026-11-11 Claude plugins stay reference. `/bb:kick-off` is now `issueCommand`. `/bb:sdd-init` is the setup hook. The spec, task, and verify stages are steps in that prompt. The pack's ship step never merged; merge policy is [0003](decisions/0003-gitflow-auto-merge-to-develop.md), and `scripts/ship-pr` is still a stub. The full map is in [0007](decisions/0007-bleeps-is-built-for-orca.md).
 
@@ -77,7 +79,7 @@ These are the steps in [flow](flow.md). Kick-off is `issueCommand`. The ship-pr 
 4. The agent builds in an isolated Orca worktree. Blip runs `scripts/fix-loop`. A red suite goes back in the same run: Buzz fixes the code, or Blip fixes the test when the test is wrong. Blip reruns until green. `fix_rounds` defaults to 2. The next red escalates to the owner with a summary and does not merge. When the change touches a guardrail, the loop pauses for a human.
 5. A separate read-only reviewer writes `verify.md`. It does not share the implementer's context, and it does not edit. Only "Ready to ship" continues, and only when the suite is green. A red suite returns to step 4. Any other verdict stops the line before a pull request.
 6. The agent opens a pull request against `develop` and comments on the issue. The description includes the recap.
-7. Layered review runs: CodeRabbit, optionally Devin, and Claude Code for architecture fit. Grok Bot watches the queue, failing CI, and review nudges. That layer is Phase 2, and the bot is planned.
+7. Layered review is not started by `orca.yaml`. CodeRabbit, Devin, and an architecture-fit pass count only when they actually ran. Nothing in this factory watches the queue.
 8. The pull request auto-merges into `develop` when every gate passes. The ship-pr text judges risk, what to fix, and when to stop. `scripts/ship-pr` will walk CI, reviews, memory, merge, and health. Today it refuses to merge. Low and medium risk may merge once that procedure exists. High risk waits. See [Ship a PR](ship-pr.md).
 9. The owner promotes `develop` to `main`. Here, that owner is James. On your project, it is you. Agents never touch `main`.
 
@@ -128,6 +130,7 @@ These wait on the roadmap.
 
 - [ ] Install Orca, log in an agent, and confirm one worktree on a throwaway repo. See [where it runs](where-it-runs.md). Set `host` if the machine is not the computer in front of you.
 - [ ] Symlink the shared `orca.yaml` and commit `orca.project.yaml`.
+- [ ] Optional: set up the crew as Orca bots. Create Bleeps, then paste the prompt. See [Set up the crew as Orca bots](bots-setup.md).
 - [ ] Install CodeRabbit. Add Devin only after its noise is calibrated.
 - [ ] Enable auto-merge on `develop` with the required checks.
 - [ ] Run kick-off on a real issue, then ship-pr, then `bleeps health` after the merge.
