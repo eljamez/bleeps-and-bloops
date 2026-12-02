@@ -2,6 +2,8 @@
 
 Optional. The default stays `issueCommand`: Orca sends that prompt when a workspace launches from a GitHub issue. Set `runtime: bots` in `orca.project.yaml` when you want the crew as [Orca Bots](https://orca.dev/docs/bots) in one group. `runtime` omitted means `issue-command`.
 
+The steps for a project of yours are [Set up the crew as Orca bots](bots-setup.md). This page is the command reference those steps follow. The prompt you paste into Bleeps is [bots/bootstrap-prompt.md](../bots/bootstrap-prompt.md). `python3 scripts/bots prompt` prints it.
+
 Bots launched in Orca 1.4.265 on 2026-11-19. They live in Orca's store on one computer (`SOUL.md`, `MEMORY.md`, chats), not in `orca.yaml`. This repo holds starter souls and the skills a linked project exposes. `python3 scripts/bots print` prints the commands below and does not run them. `python3 scripts/bots check` fails when a soul, a skill link, or a command in this page drifts.
 
 On this repo the owner is James. On yours, you are. The scripts still say James where they already escalate to the owner.
@@ -22,7 +24,7 @@ Orca on the latest version, on the computer `host` names. Claude Code or another
 
 ## Create the bots
 
-In the app: Bots, +, New bot or group, New bot. Make Bleeps first. Give it the purpose below, pick the computer and the agent, then press Create. Nothing exists until you do.
+In the app: Bots, +, New bot or group, New bot. Make this project's lead first (`Bleeps - <project>` when several projects share the crew). The offer lines below create a bot that does not exist yet. Do not run one for a bot `orca bot list` already shows. Give it the purpose below, pick the computer and the agent, then press Create. Nothing exists until you do. The steps are [Set up the crew as Orca bots](bots-setup.md).
 
 The offer commands show a card in a bot's chat. They create nothing until you press Create bot. Run them from Bleeps' own chat, not from the group room. A room does not show the card. Skip Zap's offer unless `zap` is `on`.
 
@@ -90,9 +92,11 @@ Before saving an automation, list the events that bot can hear. The list grows w
 orca automations trigger-options --bot bleeps
 ```
 
-## One group
+## One group per project
 
-No documented CLI creates a group. In the app: Bots, +, New bot or group, New group. Name it Bleeps. Members, in handoff order: bleeps, beep, buzz, blip, chip, ping, boop, bloops. Zap joins only when `zap` is `on`. Echo is not a member. Names have to be distinct. At least one member lives on the computer that hosts the group.
+No documented CLI creates a group. In the app: Bots, +, New bot or group, New group. A group has no project field. A bot can be in more than one group, and it cannot be listed twice in the same group. The steps for a shared crew are [Set up the crew as Orca bots](bots-setup.md): one lead per project, named `Bleeps - <project>`, and one group per project whose members are that lead plus the shared crew.
+
+For a single project the group can be named Bleeps and the lead can be named bleeps. Members, in handoff order: the lead, beep, buzz, blip, chip, ping, boop, bloops. Zap joins only when `zap` is `on`. Echo is not a member. Names in one group have to be distinct. At least one member lives on the computer that hosts the group. The handoff lines below address the lead as `bot:bleeps`. When the lead's name is not bleeps, `orca bot list` prints the address to use.
 
 Inside the room, mention a bot with `@Name`. The same handoff from a bot's own chat:
 

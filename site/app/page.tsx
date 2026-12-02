@@ -116,6 +116,8 @@ export default function HomePage() {
           </li>
         </ul>
         <p className="mt-6">
+          <a href="/start">Set it up on your project</a>
+          {" · "}
           <a href={REPO}>Bleeps and Bloops on GitHub</a>
         </p>
 
