@@ -783,3 +783,483 @@ ol.tasks {
     border: 2px solid CanvasText;
   }
 }
+
+/* ---- Layout pass: consistent rhythm, responsive grids ---- */
+
+h2 {
+  font-size: clamp(1.75rem, 3.6vw, 2.6rem);
+  line-height: 1.1;
+}
+
+h3 {
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+
+.block h2 {
+  font-size: clamp(1.9rem, 4.2vw, 3rem);
+}
+
+.hero h1 {
+  font-size: clamp(2.6rem, 8.6vw, 6.25rem);
+  line-height: 0.92;
+}
+
+.hero.page h1 {
+  font-size: clamp(2.2rem, 5.6vw, 3.75rem);
+  line-height: 1;
+}
+
+.hero {
+  padding-top: 2.25rem;
+  padding-bottom: 2.75rem;
+}
+
+.hero.page {
+  padding-top: 2.25rem;
+  padding-bottom: 1.75rem;
+}
+
+.block {
+  padding-block: 3rem;
+}
+
+.hero + .block,
+.hero.page + section .block {
+  padding-top: 2.5rem;
+}
+
+@media (min-width: 768px) {
+  .hero {
+    padding-top: 3.25rem;
+    padding-bottom: 3.75rem;
+  }
+
+  .hero.page {
+    padding-top: 3rem;
+    padding-bottom: 2rem;
+  }
+
+  .block {
+    padding-block: 4rem;
+  }
+}
+
+.block > .mt-8 {
+  margin-top: 1.5rem;
+}
+
+.stack > * + * {
+  margin-top: 0.9rem;
+}
+
+/* Setup guide: real heading hierarchy and section rhythm */
+.guide > * + * {
+  margin-top: 0.85rem;
+}
+
+.guide h2 {
+  margin-top: 2.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-line);
+  font-size: clamp(1.6rem, 3vw, 2.15rem);
+}
+
+.guide > div:first-child h2,
+.guide h2:first-child {
+  margin-top: 0;
+}
+
+.guide h3 {
+  margin-top: 1.75rem;
+  font-size: 1.25rem;
+}
+
+.guide pre {
+  max-width: 52rem;
+}
+
+.guide .overflow-x-auto {
+  max-width: 60rem;
+}
+
+.guide > div:last-child {
+  padding-bottom: 1rem;
+}
+
+/* Numbered setup steps on /start/new and /start/existing */
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  max-width: 52rem;
+}
+
+.steps > li {
+  position: relative;
+  padding: 1.1rem 0 1.25rem 3rem;
+  border-top: 1px solid var(--color-line);
+  counter-increment: step;
+}
+
+.steps > li:last-child {
+  border-bottom: 1px solid var(--color-line);
+}
+
+.steps > li::before {
+  content: counter(step, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 1.2rem;
+  color: var(--color-coral);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.band .steps > li::before {
+  color: var(--color-amber);
+}
+
+.steps h3 {
+  margin: 0.35rem 0 0.4rem;
+  font-size: 1.3rem;
+}
+
+.steps li > p + p,
+.steps li > * + ul,
+.steps li > * + ol {
+  margin-top: 0.6rem;
+}
+
+.steps .tasks {
+  margin-top: 0.6rem;
+}
+
+/* Card grids for adapters and extensions */
+.cards {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.cards > li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid var(--color-line);
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.cards > li strong {
+  font-family: var(--font-fraunces), "Iowan Old Style", Palatino, serif;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.band .cards > li {
+  border-color: rgba(243, 238, 228, 0.35);
+  background: rgba(0, 0, 0, 0.08);
+}
+
+
+/* Config keys as a compact chip grid */
+.key-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  max-width: 52rem;
+}
+
+.key-grid li {
+  padding: 0.4rem 0.65rem;
+  border: 1px solid rgba(243, 238, 228, 0.35);
+}
+
+.key-grid code {
+  background: transparent;
+  padding: 0;
+}
+
+.site-footer .stack > * + * {
+  margin-top: 0.6rem;
+}
+
+/* ---- Final layout polish ---- */
+
+.setup-table th,
+.setup-table td {
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+
+.setup-table code {
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+
+@media (min-width: 1024px) {
+  .guide .overflow-x-auto {
+    max-width: none;
+    overflow-x: auto;
+  }
+
+  .setup-table {
+    font-size: 0.9rem;
+  }
+
+  .setup-table th,
+  .setup-table td {
+    padding: 0.7rem 0.75rem;
+  }
+}
+
+/* Phones and tablets: stacked, readable adapter cards */
+@media (max-width: 1023px) {
+  .guide .overflow-x-auto {
+    overflow-x: visible;
+  }
+
+  .setup-table,
+  .setup-table tbody,
+  .setup-table tr,
+  .setup-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .setup-table thead {
+    display: none;
+  }
+
+  .setup-table {
+    font-size: 0.9rem;
+  }
+
+  .setup-table tr {
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--color-line);
+  }
+
+  .setup-table td {
+    border: 0;
+    min-width: 0;
+    padding: 0.55rem 0.75rem;
+    line-height: 1.8;
+    overflow-wrap: break-word;
+  }
+
+  .setup-table td + td {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .setup-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.15rem;
+    color: var(--color-muted);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    line-height: 1.4;
+  }
+
+  .setup-table code {
+    display: inline-block;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    vertical-align: bottom;
+    line-height: 1.4;
+    scrollbar-width: thin;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1023px) {
+  .setup-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.3fr);
+  }
+
+  .setup-table tbody tr td:first-child {
+    grid-row: 1 / span 2;
+    border-right: 1px solid var(--color-line);
+  }
+
+  .setup-table tbody tr td:first-child + td {
+    border-top: 0;
+  }
+}
+
+/* Phase paths sit on their own metadata line */
+.cards.phases > li {
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.cards.phases > li code {
+  align-self: flex-start;
+  margin-top: auto;
+  max-width: 100%;
+  padding: 0.2rem 0.45rem;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow-x: auto;
+}
+
+/* Compact configuration keys */
+.key-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.key-grid li {
+  max-width: 100%;
+  line-height: 1.4;
+}
+
+.key-grid code {
+  font-size: 0.85rem;
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: nowrap;
+}
+
+.cards {
+  margin-block: 1.25rem;
+}
+
+.steps > li,
+.cards > li {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 640px) {
+  .steps > li {
+    padding-left: 2.25rem;
+  }
+
+  .guide pre {
+    padding: 0.8rem;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 860px) {
+  .site-bar {
+    column-gap: 1rem;
+    padding-block: 0.15rem;
+  }
+
+  .site-nav ul {
+    flex-wrap: nowrap;
+    gap: 0 0.8rem;
+  }
+
+  .site-nav a {
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+}
+
+/* Mobile navigation: one horizontal strip */
+@media (max-width: 700px) {
+  .site-bar {
+    padding-block: 0.35rem 0;
+  }
+
+  .site-nav {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .site-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .site-nav ul {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 0 0.75rem;
+    padding: 0;
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .site-nav li {
+    flex: 0 0 auto;
+  }
+
+  .site-nav a {
+    font-size: clamp(0.78rem, 3.2vw, 0.95rem);
+    white-space: nowrap;
+    min-height: 44px;
+  }
+
+  .site-nav a:focus-visible {
+    outline-offset: -3px;
+  }
+}
+
+@media (max-width: 420px) {
+  .site-nav ul {
+    gap: 0 0.5rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .setup-table td {
+    padding-inline: 0.5rem;
+  }
+
+  .setup-table code {
+    font-size: 0.9em;
+    padding-inline: 0.15em;
+  }
+}
+
+/* Keep every navigation link visible on the narrowest phones */
+@media (max-width: 380px) {
+  .site-nav {
+    width: calc(100% + 1rem);
+    max-width: calc(100% + 1rem);
+    margin-inline: -0.5rem;
+  }
+
+  .site-nav ul {
+    gap: 0 0.35rem;
+  }
+
+  .site-nav a {
+    letter-spacing: -0.015em;
+  }
+}

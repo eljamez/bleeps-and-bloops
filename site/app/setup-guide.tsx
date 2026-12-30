@@ -117,7 +117,9 @@ function blocks(markdown: string, prompt: string): ReactNode[] {
               {body.map((row) => (
                 <tr key={row.join("|")}>
                   {row.map((cell, index) => (
-                    <td key={index}>{inline(cell)}</td>
+                    <td key={index} data-label={head?.[index]}>
+                      {inline(cell)}
+                    </td>
                   ))}
                 </tr>
               ))}
@@ -193,7 +195,7 @@ export function SetupGuide() {
           <code>framework/bootstrap-prompt.md</code>.
         </p>
       </header>
-      <div className={`${wrap} stack py-10`}>{blocks(markdown, prompt)}</div>
+      <div className={`${wrap} guide py-8 md:py-10`}>{blocks(markdown, prompt)}</div>
     </SiteShell>
   );
 }

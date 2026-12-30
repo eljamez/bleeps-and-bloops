@@ -58,10 +58,11 @@ export default function UsingBleepsPage() {
             Small fixes touching at most {system.fastTrackMaxFiles} files with
             no guardrails fast-track past the spec phase.
           </p>
-          <ul className="tasks">
+          <ul className="cards phases">
             {system.phases.map((phase) => (
               <li key={phase.path}>
-                <strong>{phase.title}</strong> — <code>{phase.path}</code>
+                <strong>{phase.title}</strong>
+                <code>{phase.path}</code>
               </li>
             ))}
           </ul>

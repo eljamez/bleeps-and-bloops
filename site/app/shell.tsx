@@ -160,7 +160,7 @@ export function ConfigKeys() {
         Keys in <code>bleeps.yaml</code> (or <code>orca.project.yaml</code>)
         this framework uses:
       </p>
-      <ul className="tasks">
+      <ul className="key-grid">
         {system.configKeys.map((key) => (
           <li key={key}>
             <code>{key}</code>
@@ -177,13 +177,13 @@ export function ConfigKeys() {
 
 export function AdaptersList() {
   return (
-    <ul className="tasks">
+    <ul className="cards">
       {system.adapters.map((adapter) => (
         <li key={adapter.id}>
           <strong>
             <a href={blob(adapter.path)}>{adapter.label}</a>
-          </strong>{" "}
-          — {adapter.summary}
+          </strong>
+          <span>{adapter.summary}</span>
         </li>
       ))}
     </ul>
@@ -201,13 +201,13 @@ export function ExtensionsNote() {
         {system.defaults.review_external}, and <code>zap</code> defaults to{" "}
         {system.defaults.zap}.
       </p>
-      <ul className="tasks">
+      <ul className="cards">
         {system.extensions.map((ext) => (
           <li key={ext.id}>
             <strong>
               <a href={blob(ext.path)}>{ext.label}</a>
-            </strong>{" "}
-            — {ext.summary}
+            </strong>
+            <span>{ext.summary}</span>
           </li>
         ))}
       </ul>

@@ -68,3 +68,39 @@ test("how it works page lists orchestrator, reviewer, phases, scripts, and exten
     await expect(page.getByRole("link", { name: ext.label }).first()).toBeVisible();
   }
 });
+
+
+for (const viewport of [
+  { name: "small mobile", width: 360, height: 740 },
+  { name: "mobile", width: 390, height: 844 },
+  { name: "tablet", width: 768, height: 1024 },
+  { name: "desktop", width: 1280, height: 800 },
+]) {
+  test("pages have no horizontal overflow on " + viewport.name + " (" + viewport.width + "px)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    for (const path of routes) {
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(200);
+      await page.evaluate(() => document.fonts.ready);
+
+      const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      expect(scrollWidth, path + " overflows at " + viewport.width + "px").toBeLessThanOrEqual(
+        innerWidth,
+      );
+
+      const nav = page.getByRole("navigation", { name: "Pages" });
+      await expect(nav.getByRole("link", { name: "GitHub" })).toBeVisible();
+      if (viewport.width <= 700) {
+        const tops = await nav
+          .getByRole("link")
+          .evaluateAll((links) => links.map((link) => Math.round(link.getBoundingClientRect().top)));
+        expect(new Set(tops).size, path + " navigation wraps at " + viewport.width + "px").toBe(1);
+      }
+    }
+  });
+}
