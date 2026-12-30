@@ -48,6 +48,18 @@ When a user says **"start this work"** (with a prompt, a ticket URL/ID, or a que
 - Merge into `develop` or `staging` only when CI is green, independent review is approved, and guardrails are cleared or explicitly signed off by a human.
 - Never merge into `main`. Promoting `develop`/`staging` to `main` is always a human action.
 
+## Post-Run: Scripts Before Prompting
+
+Immediately after a confirmed merge or completion, before sending the final report, Bleeps performs this lightweight check itself for every run, including fast-track runs. Do not run it while a merge is still waiting for approval. No extra worker session is needed.
+
+1. Briefly review what this run did using `.bleeps/run.json`, worker handoffs, and the commands and checks performed.
+2. Flag any repeated or mechanical step an agent had to do by hand, was repeatedly instructed to follow in a prompt, or retried manually. Include steps that recur across runs when that history is readily available.
+3. Check whether an existing script in `scripts/` already covers each flagged step. If one does, flag that the next run should use it. Otherwise, flag the step as a candidate for a new or extended deterministic script in `scripts/`.
+4. Propose each automation opportunity as a small follow-up issue or PR, describing the manual step, the evidence from this run, and the expected input and output. Check for existing proposals and reuse a matching one instead of creating a duplicate. If you lack permission to open an issue or PR, include the proposal in the final report.
+5. Include a short summary of the findings and proposed follow-ups in the final report. If nothing needs automation, state that in one line and finish.
+
+This check is advisory: it does not block or undo a completed merge and requires no change when there are no findings. Never silently change scripts, prompts, framework rules, adapters, or project configuration as a result. Follow-up work must be ticketed or explicitly requested and go through the normal pipeline. The deeper retrospective across multiple runs remains the optional [reflection extension](extensions/reflect.md).
+
 ## Non-negotiables
 - Never build unticketed or unprompted features.
 - Never skip deterministic tests or merge on red.
