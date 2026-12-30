@@ -1,0 +1,87 @@
+# Portable project config schema for Bleeps and Bloops.
+# Place at the repo root as bleeps.yaml (or orca.project.yaml for Orca setups).
+# scripts/bleeps loads bleeps.yaml first and falls back to orca.project.yaml.
+
+schema_version: 1
+
+fields:
+  # Required / core commands
+  install:
+    type: string
+    description: Command to install dependencies in a fresh worktree or sandbox.
+  test:
+    type: string
+    description: Command to run the primary test suite. Required for deterministic gating.
+  typecheck:
+    type: string
+    description: Optional command to run static typechecks or linters.
+  test_unit:
+    type: string
+    description: Optional unit test command.
+  test_integration:
+    type: string
+    description: Optional integration test command.
+  test_e2e:
+    type: string
+    description: Optional end-to-end test command.
+
+  # Pipeline & branch settings
+  target_branch:
+    type: string
+    default: develop
+    enum: [develop, staging]
+    description: Integration branch that agent PRs target and merge into. Never main.
+  harness:
+    type: string
+    default: any
+    enum: [any, orca, claude-code, cursor, codex]
+    description: Preferred harness adapter for this project.
+  fast_track_max_files:
+    type: integer
+    default: 4
+    min: 0
+    max: 20
+    description: Maximum files for fast-track fixes/chores that skip the spec phase.
+  fix_rounds:
+    type: integer
+    default: 2
+    min: 0
+    max: 20
+    description: Max deterministic test/build fix cycles before escalating to a human.
+  review_rounds:
+    type: integer
+    default: 2
+    min: 0
+    max: 10
+    description: Max independent PR review fix cycles before escalating to a human.
+
+  # Review & ticket intake
+  review_external:
+    type: string
+    default: none
+    enum: [none, coderabbit, copilot]
+    description: Optional external PR reviewer paired with the independent read-only reviewer.
+  ticket_sources:
+    type: string
+    default: github
+    description: Comma-separated ticket sources (github, github-project, jira, linear, discord). GitHub is always required for code and PRs.
+
+  # Optional extensions (all off by default unless explicitly enabled)
+  chore_lane:
+    type: string
+    default: "off"
+    enum: ["on", "off"]
+    description: Opt-in automated chore merge lane (deps-patch, docs-drift, etc.).
+  chore_lane_classes:
+    type: string
+    default: deps-patch,docs-drift
+  proactive:
+    type: string
+    default: "off"
+    enum: ["on", "off"]
+    description: Opt-in scheduled patrol/scout that files issues (never builds unticketed features).
+  zap:
+    type: string
+    default: "off"
+    enum: ["on", "off"]
+    description: Opt-in release note drafting when promoting develop/staging to main.

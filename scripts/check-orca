@@ -171,6 +171,11 @@ def check_scripts(setup: str) -> None:
     require(passed.returncode == 0, passed.stdout)
     ok = json.loads(passed.stdout)
     require(ok["wouldMerge"] is True and ok["into"] == "develop" and ok["merged"] is False, ok)
+    staging = run(
+        [sys.executable, str(ROOT / "scripts" / "merge-pr"), "check", "--base", "staging", "--verdict", "Ready to ship", "--tests-passed", "--risk", "low"],
+        ROOT,
+    )
+    require(staging.returncode == 0 and json.loads(staging.stdout)["into"] == "staging", staging.stdout)
     refused = run(
         [sys.executable, str(ROOT / "scripts" / "merge-pr"), "check", "--base", "main", "--verdict", "Ready to ship", "--tests-passed", "--risk", "low"],
         ROOT,
@@ -507,6 +512,8 @@ def main() -> int:
         "bots",
         "classify-pr",
         "chore-lane",
+        "run-state",
+        "check-framework",
     ):
         path = ROOT / "scripts" / name
         require(path.stat().st_mode & stat.S_IXUSR, f"{name} is not executable")
@@ -528,6 +535,8 @@ def main() -> int:
     require("bot group create" not in printed.stdout, printed.stdout)
     tickets = run([sys.executable, str(ROOT / "scripts" / "check-tickets")], ROOT)
     require(tickets.returncode == 0, f"check-tickets failed\n{tickets.stdout}\n{tickets.stderr}")
+    framework = run([sys.executable, str(ROOT / "scripts" / "check-framework")], ROOT)
+    require(framework.returncode == 0, f"check-framework failed\n{framework.stdout}\n{framework.stderr}")
     site = run([sys.executable, str(ROOT / "scripts" / "check-site")], ROOT)
     require(site.returncode == 0, f"check-site failed\n{site.stdout}\n{site.stderr}")
     site_self = run([sys.executable, str(ROOT / "scripts" / "check-site"), "--self-check"], ROOT)

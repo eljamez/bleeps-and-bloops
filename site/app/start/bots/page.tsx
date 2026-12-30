@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
 import { SetupGuide } from "../../setup-guide";
 
-export const dynamic = "force-static";
-
 export const metadata: Metadata = {
-  title: "Set it up on your project",
+  title: "Set up Bleeps and Bloops",
   description:
-    "Exact steps to add Bleeps and Bloops to a repository: the project file, branches, the lead bot, the shared crew, and the checks.",
-  alternates: { canonical: "/start" },
+    "Set up the Bleeps and Bloops harness-agnostic software factory on any repository.",
 };
 
 export default function StartBotsPage() {

@@ -5,7 +5,7 @@ import { CopyPrompt } from "./copy-prompt";
 import { SiteShell, wrap } from "./shell";
 
 const setupPath = join(process.cwd(), "..", "docs/setup.md");
-const promptPath = join(process.cwd(), "..", "bots/bootstrap-prompt.md");
+const promptPath = join(process.cwd(), "..", "framework/bootstrap-prompt.md");
 
 function inline(text: string): ReactNode[] {
   const nodes: ReactNode[] = [];
@@ -188,9 +188,9 @@ export function SetupGuide() {
       <header className={`${wrap} hero page pt-10 pb-4 md:pt-16`}>
         <h1>Set it up on your project</h1>
         <p className="lede">
-          The same steps are in the repository README. This page reads{" "}
-          <code>docs/setup.md</code>. The prompt reads{" "}
-          <code>bots/bootstrap-prompt.md</code>.
+          The same steps are in the repository README. This page renders{" "}
+          <code>docs/setup.md</code> and{" "}
+          <code>framework/bootstrap-prompt.md</code>.
         </p>
       </header>
       <div className={`${wrap} stack py-10`}>{blocks(markdown, prompt)}</div>

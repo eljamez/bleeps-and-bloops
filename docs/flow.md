@@ -1,50 +1,30 @@
 # Flow
 
-Ticket-to-merge pipeline. Bleeps runs the crew. Bloops merges and reflects. Merge rules are in [0003: Gitflow auto-merge to develop](decisions/0003-gitflow-auto-merge-to-develop.md). The crew is [0010](decisions/0010-bleeps-runs-the-crew-bloops-reflects.md). Building blocks are in [primitives](primitives.md).
+One orchestrator (**Bleeps**) drives every piece of work through five deterministic stations from `"start this work"` to a merge on `develop` or `staging`.
 
-## Steps
+## The five stations
 
-0. On a schedule, on the machine `host` names (default `local`), Chip scans the project and files a GitHub issue labelled `bleeps:found` for each new finding. When the project lists another ticket source, Chip also creates that finding there. Open `friction` issues join the GitHub queue and are not filed again, and they are not copied. Each GitHub issue then enters step 1. A machine that is off does not replay missed days. See [0008](decisions/0008-bleeps-is-proactive.md), [0013](decisions/0013-one-ticket-many-sources.md), and [0014](decisions/0014-where-it-runs.md).
-1. A ticket arrives from GitHub Issues, a GitHub Project, Jira, Discord, or Linear. The project chooses its sources. GitHub access is required either way. `scripts/intake` turns the ticket into one shape and, for a non-GitHub source, a GitHub issue labelled `bleeps:intake`. Orca's `issueCommand` takes that issue (`{{issue}}` and `{{artifact_url}}`) when `runtime` is `issue-command` (the default). `runtime: bots` runs the same gates from an Orca bot group instead. See [bots](bots.md). Beep plans with `scripts/kick-off`.
-2. Write `spec.md` in `specs/<issue>-<slug>/`. Write `design.md` only if the approach is risky.
-3. Write `tasks.md` as a checklist. Test tasks are included. Blip owns them. See [0009](decisions/0009-testing-is-a-gate-blip-owns-tests.md).
-4. Build in an isolated Orca worktree. Each role's provider and model come from `scripts/providers`. A guardrail change uses the frontier model. Blip writes or extends the tests and runs `scripts/fix-loop`. A red suite does not stop the run. Buzz fixes product code, or Blip fixes the test when the test itself is wrong, then Blip reruns. `fix_rounds` in `orca.project.yaml` defaults to 2. The next red escalates to James with a summary, and that run does not merge. Pause for human approval when a change touches a guardrail area: auth, billing, payments, data deletion, or migrations. See [0012](decisions/0012-red-suite-loops.md).
-5. An independent read-only reviewer writes `verify.md`. It records unit, integration, and end-to-end. End-to-end is not applicable only when the project is not a web app. Only a "Ready to ship" verdict proceeds, and only when those layers are green. A red suite returns to step 4. A missing test command is not green. Any other not-ready verdict does not proceed.
-6. Open a PR against `develop`, comment on the issue, and link the PR on the ticket source with `scripts/intake link-pr`.
-7. Ping reviews a pull request into `develop` when `runtime` is `bots`, including Renovate. One summary, with `risk:` and `lane:` labels. Ping does not approve or merge. `review_external` defaults to `none` and installs nothing. CodeRabbit or Copilot count only when that key names them and the review actually ran.
-8. Bloops merges into `develop` when the owner says so and `scripts/merge-pr check` passes. `scripts/merge-pr --apply` does not merge. A project may set `chore_lane: on`. Then the GitHub workflow squash-merges a pull request `scripts/chore-lane check` accepts. Feature work is not that lane. See [0017](decisions/0017-chore-lane.md).
-9. James promotes `develop` to `main`. Agents never touch `main`. Zap may draft the notes when `zap` is `on`. Zap does not merge.
+1. **Intake & Triage (`framework/phases/01-intake.md`):**
+   - Accepts either a direct prompt or a ticket normalized via `scripts/intake` (GitHub, GitHub Projects, Jira, Linear, Discord).
+   - Classifies scope: **fast-track** (small 1–4 file fixes/chores touching no guardrails) skips Station 2; everything else takes the **spec** path.
+   - Initializes `.bleeps/run.json` via `scripts/run-state init`.
+2. **Lightweight Spec + Fresh Spec Review (`02-spec.md`, `03-spec-review.md` — skipped on fast-track):**
+   - Drafts a concise 1-page `.bleeps/spec.md` (goal, constraints, non-goals, acceptance criteria, guardrails).
+   - Spawns a **fresh read-only reviewer** to challenge the spec against the real codebase before any code is written. Escalates to a human only if ambiguous or high-risk.
+3. **Fresh Build + Deterministic Test Loop (`04-build.md`):**
+   - Runs an isolated coding worker in a git worktree or sandbox branched from `develop`/`staging`.
+   - Runs deterministic gates first via `scripts/fix-loop` (`scripts/orca-verify`: typecheck, lint, tests).
+   - Red tests loop back on the spot, capped by `fix_rounds` (default `2`). Exhausting `fix_rounds` exits `2` and escalates. Nothing advances on red.
+4. **PR + Independent Review & Fix Loop (`05-review.md`):**
+   - Opens a pull request targeting `develop` or `staging`.
+   - Only after CI is green, runs a **fresh read-only reviewer** (optionally paired with `review_external: coderabbit | copilot`) against the diff and spec.
+   - Evidence-backed change requests route back to the worker, strictly capped by `review_rounds` (default `2`) via `scripts/run-state review-round`. Exhausting `review_rounds` escalates to a human.
+5. **Merge Gate (`06-merge.md`):**
+   - `scripts/merge-pr check` plus GitHub branch protection gates the merge into `develop` or `staging`.
+   - Guardrail areas (`scripts/guardrails`: auth, billing, payments, data deletion, migrations) require explicit human sign-off.
+   - Promoting `develop`/`staging` to `main` is always a human action.
 
-## Open
-
-Whether there is a grooming or prioritization step before kick-off.
-
-## Diagram
-
-```mermaid
-flowchart TD
-  s0["0. Scout files bleeps:found issues and posts them to other configured sources. Friction issues join the GitHub queue"]
-  s1["1. Ticket from GitHub, a GitHub Project, Jira, Discord, or Linear. Intake mirrors it. Orca issueCommand starts it"]
-  s2["2. spec.md in specs/issue-slug. design.md only if risky"]
-  s3["3. tasks.md checklist"]
-  s4["4. Build. Blip runs fix-loop. A red suite goes back to Buzz or Blip in this run"]
-  s5["5. Independent read-only reviewer writes verify.md"]
-  ready{"Ready to ship?"}
-  hold["Does not proceed"]
-  limit["fix_rounds spent: escalate to James. Do not merge"]
-  s6["6. PR opened against develop. Comment on the issue"]
-  s7["7. Ping reviews when runtime is bots. review_external defaults to none"]
-  gates{"Owner said go, or the chore lane passed?"}
-  s8["8. Owner merge, or the lane workflow"]
-  s9["9. James promotes develop to main. Zap does not"]
-
-  s0 --> s1 --> s2 --> s3 --> s4
-  s4 -->|green| s5 --> ready
-  s4 -->|red, rounds left| s4
-  s4 -->|fix_rounds spent| limit
-  s5 -->|suite red| s4
-  ready -->|No| hold
-  ready -->|Yes| s6 --> s7 --> gates
-  gates -->|No| hold
-  gates -->|Yes| s8 --> s9
-```
+## Hard rules
+- Never build unticketed or unprompted features.
+- The session that writes code never certifies it.
+- Deterministic gates always run before AI review.

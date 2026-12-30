@@ -74,7 +74,11 @@ KEYS = (
     "test_unit",
     "test_integration",
     "test_e2e",
+    "target_branch",
+    "harness",
+    "fast_track_max_files",
     "fix_rounds",
+    "review_rounds",
     "ticket_sources",
     "github_token_env",
     "github_repo",
@@ -90,6 +94,7 @@ KEYS = (
     "linear_api_key_env",
     "linear_team",
 )
+PROJECT_FILES = ("bleeps.yaml", "orca.project.yaml")
 PROJECT_FILE = "orca.project.yaml"
 
 
@@ -100,9 +105,17 @@ def fail(message: str, fix: str | None = None) -> None:
     raise SystemExit(1)
 
 
+def project_file(root: Path) -> Path | None:
+    for name in PROJECT_FILES:
+        candidate = root / name
+        if candidate.exists():
+            return candidate
+    return None
+
+
 def load_project(root: Path) -> dict[str, str]:
-    path = root / PROJECT_FILE
-    if not path.exists():
+    path = project_file(root)
+    if path is None:
         return {}
     data: dict[str, str] = {}
     for lineno, line in enumerate(path.read_text().splitlines(), 1):

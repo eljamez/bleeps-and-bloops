@@ -1,33 +1,30 @@
-# Bleeps
+# Bleeps and Bloops
 
-Bleeps runs the crew and gets the work done. Bloops is the agent that merges and reflects. Bleeps and Bloops is the brand. Outputs do not need a name.
+Bleeps and Bloops is a **harness-agnostic software factory framework** built around one orchestrator (**Bleeps**), fresh isolated phase workers, deterministic gates, and an independent read-only reviewer.
 
-Scripts first. Repeated work is a script under `scripts/` or `bleeps`. Prefer the script. The second time a step is done by hand, propose a script. See [0011](docs/decisions/0011-scripts-first.md).
+Tell Bleeps `"start this work"` with a prompt or a ticket (GitHub, GitHub Projects, Jira, Linear, or Discord). Bleeps drives the work through five deterministic stations to merge into `develop` or `staging`. Promoting `develop`/`staging` to `main` is always a human decision.
 
-When you change the system, update the docs, the decision, `orca.yaml`, the scripts, and the site together. Follow [Updating Bleeps and Bloops](agents/bloops/skills/update/SKILL.md) and run `python3 scripts/check-site`.
+Scripts first. Repeated work is a script under `scripts/`. Prefer the script. See [0011](docs/decisions/0011-scripts-first.md).
 
-The agent that writes code does not certify it.
+When you change the system, update the framework, adapters, docs, scripts, and `site/` together, then run `python3 scripts/check-orca` (which runs `scripts/check-framework` and `scripts/check-site`).
+
+Hard rules:
+- The session that writes code never certifies it.
+- Deterministic gates run before AI review.
+- Agents never build unticketed features.
+- Both `fix_rounds` and `review_rounds` are strictly capped.
 
 Open the page that owns the task:
 
-- [Flow](docs/flow.md)
-- [Architecture](docs/architecture.md)
-- [Decisions](docs/decisions/README.md) — veto list; read it before proposing a new primitive
-- [Orca config](orca.yaml) — factory config, built for Orca. See [0007](docs/decisions/0007-bleeps-is-built-for-orca.md)
-- [Crew](docs/decisions/0010-bleeps-runs-the-crew-bloops-reflects.md) — Beep, Buzz, Blip, Echo, Chip, Ping, Boop, Bloops, Zap
-- [Chore lane](docs/decisions/0017-chore-lane.md) — opt-in. The workflow merges a pass. No unticketed features.
-- [Beep](agents/beep/ROLE.md) — plans. No product code.
-- [Buzz](agents/buzz/ROLE.md) — implements. Does not certify.
-- [Blip](agents/blip/ROLE.md) — tests. A red suite loops in the run. Green tests still gate the merge.
-- [Echo](agents/echo/ROLE.md) — verifies. Read-only on product code.
-- [Chip](agents/chip/ROLE.md) — scout.
-- [Bloops](agents/bloops/ROLE.md) — merges and reflects.
-- [Where it runs](docs/where-it-runs.md)
-- [Orca bots](docs/bots.md) — optional. `runtime` defaults to `issue-command`. See [0016](docs/decisions/0016-orca-bots.md)
-- [Set up the bots](docs/bots-setup.md) — create Bleeps, then paste `bots/bootstrap-prompt.md`
-- [Primitives](docs/primitives.md)
-- [Using Bleeps](docs/using-bleeps.md)
-- [Tickets](docs/tickets.md) — GitHub, GitHub Projects, Jira, Discord, Linear. One intake path.
-- [Friction log](docs/friction-log.md)
-- [Ship a PR](docs/ship-pr.md)
-- [Control CLI](docs/control-cli.md)
+- [Framework overview](framework/README.md) — portable core, hard rules, and contracts
+- [Orchestrator contract](framework/orchestrator.md) — the `"start this work"` entrypoint and five stations
+- [State & handoff contract](framework/state-contract.md) — `.bleeps/run.json`, `.bleeps/spec.md`, and retry caps
+- [Harness adapters](adapters/README.md) — Orca, Claude Code, Cursor, and Codex / generic CLI
+- [Setup guide](docs/setup.md) — single-source setup steps (mirrored in `README.md` and `/start`)
+- [Flow](docs/flow.md) — the five stations and deterministic gates
+- [Architecture](docs/architecture.md) — portable core vs. thin adapters and optional extensions
+- [Using Bleeps](docs/using-bleeps.md) — day-to-day usage
+- [Decisions](docs/decisions/README.md) — veto list, including [0018](docs/decisions/0018-harness-agnostic-single-orchestrator.md)
+- [Tickets](docs/tickets.md) — GitHub, GitHub Projects, Jira, Linear, Discord intake
+- [Chore lane](docs/decisions/0017-chore-lane.md) — optional opt-in maintenance lane
+- [Control CLI](docs/control-cli.md) — `scripts/bleeps`, `scripts/run-state`, `scripts/fix-loop`, `scripts/merge-pr`

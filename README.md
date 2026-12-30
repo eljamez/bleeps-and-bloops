@@ -1,8 +1,12 @@
 # Bleeps and Bloops
 
-This repository is the home of Bleeps, the orchestrator behind [bleepsandbloops.com](https://bleepsandbloops.com). Bleeps runs the crew. Bloops merges and reflects. Outputs do not need a name.
+**Bleeps and Bloops** is a harness-agnostic software factory framework built around a single orchestrator (**Bleeps**), fresh isolated phase workers, deterministic test and merge gates, and an independent read-only reviewer.
 
-The public site lives in [`site/`](site/). It is a Next.js app. On Vercel, set the project **Root Directory** to `site/`.
+Tell Bleeps **"start this work"** with a prompt or a ticket (GitHub, GitHub Projects, Jira, Linear, or Discord). It drives the work through five deterministic stations — intake & triage, lightweight reviewed spec (skipped on small fast-track fixes), isolated build & deterministic test loop, independent read-only PR review with hard retry caps, and a merge gate into `develop` or `staging`. Promoting to `main` is always a human decision.
+
+- **Portable core:** [`framework/`](framework/README.md) (orchestrator contract, 6 phase prompts, state contract, config schema, optional extensions) + [`scripts/`](docs/control-cli.md) (deterministic Python CLIs).
+- **Thin harness adapters:** [`adapters/`](adapters/README.md) for **Orca** (first-class), **Claude Code**, **Cursor**, and **Codex / generic CLI**.
+- **Public site:** [bleepsandbloops.com](https://bleepsandbloops.com) lives in [`site/`](site/) (Next.js on Vercel; set Root Directory to `site/`).
 
 ```bash
 cd site
@@ -10,247 +14,117 @@ npm install
 npm run dev
 ```
 
-`npm run build` runs in `site/` as well. `npm run test:e2e` builds the site and runs the Playwright smoke test.
+`npm run build` builds the site; `npm run test:e2e` runs the Playwright smoke suite.
 
-It is being rebuilt from scratch. The previous website code lives on the `legacy` branch.
-
-The plan is in [docs](docs/README.md). Agents start at [AGENTS.md](AGENTS.md). The building blocks are the [primitives](docs/primitives.md). To adopt Bleeps on a repository of your own, read [Using Bleeps](docs/using-bleeps.md).
+Agents start at [AGENTS.md](AGENTS.md). Architecture and decisions live in [docs/](docs/README.md) (see [decision 0018](docs/decisions/0018-harness-agnostic-single-orchestrator.md)).
 
 ## Set it up on your project
 
 <!-- setup:start -->
-Do these in order on a repository you administer. GitHub holds the code, the pull requests, and CI. The same steps are on the site at `/start`. The bootstrap prompt is not copied here. Print it with `python3 scripts/bots prompt`. The site shows that same file, with a copy button, in the paste step.
+Do these in order on any repository you administer. GitHub holds the code, pull requests, and CI. The same steps are on the site at `/start`. The bootstrap prompt lives in `framework/bootstrap-prompt.md` (print it with `python3 scripts/bots prompt` or copy it below on the site).
 
 ## Prerequisites
 
-You need all of these on the computer named by `host` (the default is `local`, the computer in front of you).
+- **Git and a GitHub repository** with an integration branch (`develop` or `staging`) and a production branch (`main`).
+- **Python 3.10+** for the deterministic scripts (`scripts/bleeps`, `scripts/fix-loop`, `scripts/run-state`, `scripts/guardrails`, `scripts/merge-pr`).
+- **Any supported coding-agent harness:** [Orca](https://orca.dev), Claude Code, Cursor, or Codex / any CLI coding agent that can read Markdown instructions and run shell commands.
 
-- [Orca](https://orca.dev), current version, from [orca.dev](https://orca.dev) or [stablyai/orca](https://github.com/stablyai/orca). Sign in. Bots run only while that computer is awake and Orca is running.
-- Claude Code, installed and signed in on that computer. The crew's provider in `orca.yaml` is `claude`. The bot's work counts against that plan. Pick Claude Code or Codex when you need an approval prompt. Some agents have no approval modes and always run in Full access.
-- GitHub access. Run `gh auth login` once on that computer. The token stays there.
-- Python 3. The scripts use `python3`. The factory check installs PyYAML (`python3 -m pip install pyyaml`). CI uses Python 3.12.
-- Node.js when this project's `install` command is `npm`. The site workflow uses Node 22.
-- 8 GB of RAM is the floor. 16 GB is comfortable. Steps for a machine you leave on are in [where it runs](https://github.com/eljamez/bleeps-and-bloops/blob/develop/docs/where-it-runs.md).
+## Add the project config
 
-Open Orca. If the sidebar has no Bots section, turn on Settings → Bots → Enable bots. Bots are on by default.
+Copy `examples/bleeps.yaml` to `bleeps.yaml` at your repository root (or `orca.project.yaml` if you already use Orca — `scripts/bleeps` reads `bleeps.yaml` first and falls back to `orca.project.yaml`).
 
-Check: `orca bot list` runs from a terminal on that computer and prints the bots you can reach, or an empty list. `gh auth status` shows you are logged in. `python3 --version` prints a 3.x version.
-
-## Add the project
-
-Clone your repository and the Bleeps and Bloops repository. From your project root, point Orca at the shared factory file and commit a project file. Orca does not merge a second yaml. The setup hook follows the `orca.yaml` symlink to find `scripts/`.
-
-```bash
-ln -s /path/to/bleeps-and-bloops/orca.yaml orca.yaml
-cp /path/to/bleeps-and-bloops/examples/orca.project.yaml orca.project.yaml
-```
-
-Edit `orca.project.yaml`. One flat `key: value` line each. A line starting with `#` is a comment. A key ending in `_env` is the name of an environment variable. Do not commit a token.
-
-Set at least `install`, `test`, and `typecheck` to the commands this repository already runs. Then set the switches you mean to use:
+Set the commands your repository already runs:
 
 ```yaml
 install: npm ci
 test: npm test
 typecheck: npm run typecheck
-host: local
-runtime: issue-command
-proactive: on
-chore_lane: off
-chore_lane_classes: deps-patch,docs-drift
+target_branch: develop
+harness: any
+fast_track_max_files: 4
+fix_rounds: 2
+review_rounds: 2
 review_external: none
-zap: off
 ticket_sources: github
-scout_cap: 2
-scout_schedule: daily
-scout_time: "09:00"
+chore_lane: off
+proactive: off
+zap: off
 ```
 
-- `runtime` omitted means `issue-command`. Leave it there until the group in this guide exists, then set `runtime: bots`.
-- `chore_lane: on` lets the workflow merge a chore `scripts/chore-lane` accepts. `off` merges nothing automatically. The classes that start enabled are `deps-patch` and `docs-drift`.
-- `review_external` is `none`, `coderabbit`, or `copilot`. `none` installs nothing.
-- `zap: on` adds the release-notes bot. `off` leaves Zap out.
-- `ticket_sources` omitted means `github`. GitHub is required either way. Add `github-project`, `jira`, `discord`, or `linear` for the trackers this project uses.
-- `host` is `local`, `cloud`, or `home`. GitHub Actions is not a host.
+Add `.bleeps/` to `.gitignore` so local run state (`.bleeps/run.json`, `.bleeps/spec.md`, `.bleeps/fix-loop.json`) is never committed.
 
-The full commented example is [examples/orca.project.yaml](https://github.com/eljamez/bleeps-and-bloops/blob/develop/examples/orca.project.yaml).
+## Pick your harness adapter
 
-Commit `orca.project.yaml`. Do not commit secrets.
+The framework core (`framework/` and `scripts/`) is identical across harnesses. Wire the thin adapter that matches how you work:
 
-Check: `python3 /path/to/bleeps-and-bloops/scripts/check-ticket-sources` from this project, on the machine that will do the work, fails when GitHub access is missing and prints nothing when the sources you listed can be reached. `python3 /path/to/bleeps-and-bloops/scripts/bleeps test` runs the test command you set and fails when no test command is set.
+| Harness | What to wire | Fresh worker isolation |
+| --- | --- | --- |
+| **Orca** (`adapters/orca/`) | Symlink `orca.yaml`, keep `bleeps.yaml` or `orca.project.yaml`, use `issueCommand` or one lead `Bleeps - <Project>` bot | Orca git worktrees (`orca orchestration worker-start`) |
+| **Claude Code** (`adapters/claude-code/`) | Add `adapters/claude-code/CLAUDE.md.example` to your repo's `CLAUDE.md` | `git worktree add` + read-only subagent / `claude -p` |
+| **Cursor** (`adapters/cursor/`) | Copy `adapters/cursor/bleeps.mdc.example` to `.cursor/rules/bleeps.mdc` | Git worktree or isolated cloud sandbox + read-only review pass |
+| **Codex / Generic CLI** (`adapters/codex/`) | Add `adapters/codex/AGENTS.md.example` to your repo's `AGENTS.md` | `git worktree add` + fresh read-only CLI invocation |
+
+No 8-bot crew is required. You run **one orchestrator (Bleeps)** and **one fresh read-only reviewer pass** for spec review and PR review.
 
 ## Branches and protection
 
-Agent pull requests target `develop`. You merge `develop` into `main`. Agents do not open a pull request against `main`.
+1. Keep `develop` (or `staging`) as the integration branch that agent PRs target and merge into.
+2. Protect `develop`/`staging` on GitHub so your deterministic CI checks must pass before merge.
+3. Keep `main` protected and human-promoted. Bleeps and `scripts/merge-pr` always refuse `main`.
 
-If `develop` does not exist:
+## Paste the bootstrap prompt
 
-```bash
-git checkout -b develop
-git push -u origin develop
-```
-
-In the repository settings, set the default branch to `develop`.
-
-On `develop`, require the status checks named `check`, `e2e`, and `merge-gate`. Those are the jobs in `.github/workflows/orca.yml`, `.github/workflows/site.yml`, and `.github/workflows/merge-gate.yml`. Copy those workflows into this project, or keep the checks you already run and add these names when you want the same gate. This page does not invent a GitHub button for that list. The control is the required status checks on the branch protection rule.
-
-When you turn the chore lane on, the lane page also names two controls to use as written: **Do not allow bypassing the above settings**, and **Allow auto-merge**. Protect `main` so you are the person who can merge into it.
-
-Check: `git ls-remote --heads origin develop` prints a line. A pull request into `develop` shows the required checks waiting. A pull request into `main` is not how the crew ships.
-
-## Create the lead
-
-The lead is the only bot you create by hand for this project. Several projects share one crew. Each project has its own lead.
-
-In the sidebar's Bots section, select + (New bot or group), then New bot → Start from scratch. The dialog title is New bot.
-
-| What you see | What to enter |
-| --- | --- |
-| Name | `Bleeps - <project>` using this project's name. |
-| Picture | The picture control sits beside Name. The [quickstart](https://orca.dev/docs/bots) says to give it a name and a picture. |
-| Who it is and what it does | `Coordinates this project's crew and does not do their jobs.` The field's accessible name is Identity. |
-| Computer | The computer `host` names. The label is Computer. Select Change to pick another. A bot stays on the computer you pick. |
-| Agent | Claude Code. That is the menu name for the provider `claude`. |
-| Model | `orca.yaml` has no lead row. Leave the model shown beside Claude Code. |
-| Handle | The dialog has no Handle field. You mention this lead with `@` and the name you typed. |
-| Folder | The Folder line is this lead's folder, where its `SOUL.md` lives. It is not the git repository. |
-
-Select Create. Nothing exists until you do.
-
-Then open the lead's settings. The same pages are under Settings → Bots.
-
-- Permissions. Choose Ask for approval. A new bot starts at Full access, because that is Orca's default chat permission. There is no CLI flag for the mode. Accept edits is for a worker session that writes the repository, not for this chat. Leave Who can ask as only you.
-- Skills → Link a project. Link this project. Also link the Bleeps and Bloops checkout, the one that contains `.agents/skills`, when it is a different repository. A bot can link up to 20 projects. Every linked project's skills load when a chat starts, so do not link every project onto the shared crew. Search projects filters the list. `orca repo list` shows the projects Orca knows. There is no CLI flag for that link.
-- Soul. When the file is still the starter line, replace it with `bots/bleeps/SOUL.md` from the Bleeps and Bloops checkout. Do not add this project's `chore_lane`, `zap`, `review_external`, or ticket source. Those stay in `orca.project.yaml`. A bot has one `SOUL.md` and one `MEMORY.md`.
-- Connectors. Sign in to Orca first. Open Connectors, Add a connector, GitHub, Connect GitHub. Select Install the Orca app on this repository, then Turn on for your bot. From the lead's own chat, `orca bot connectors --offer github` shows a Connect card. Nothing connects until you finish it. If `ticket_sources` includes `linear`, connect Linear the same way (`orca bot connectors --offer linear`). Jira, Discord, and a GitHub Project stay on `scripts/intake`. They are not bot connectors.
-- Look around. Leave it on for the lead. The default is every 4 hours from 8 AM to 8 PM on weekdays.
-
-Check: `orca bot list` includes this lead. Its settings show Permissions as Ask for approval, and Skills lists this project. The GitHub connector shows connected after you finish the card.
-
-## Paste the prompt
-
-Open the lead so you are in its Home chat, not a group room. A room does not show the Create bot card.
-
-Print the prompt from the Bleeps and Bloops checkout and paste the whole thing:
-
-```bash
-python3 scripts/bots prompt
-```
-
-The site renders that file under this step and puts a copy button on it.
+Open your chosen harness in your repository and paste the bootstrap prompt from `framework/bootstrap-prompt.md` (or print it with `python3 scripts/bots prompt`). It inspects your repo, writes `bleeps.yaml`, wires your adapter, and verifies the deterministic gates.
 
 <!-- site-prompt -->
 
-The file is [bots/bootstrap-prompt.md](https://github.com/eljamez/bleeps-and-bloops/blob/develop/bots/bootstrap-prompt.md). `python3 scripts/bots check` fails when [docs/bots-setup.md](https://github.com/eljamez/bleeps-and-bloops/blob/develop/docs/bots-setup.md) embeds a different copy.
+## Start work
 
-What it does:
+Once set up, start any task by telling Bleeps:
 
-1. It reads `orca.yaml` and `orca.project.yaml`, then `python3 scripts/bots print` and `orca bot list`.
-2. The first project: for each crew bot that `orca bot list` does not show (beep, buzz, blip, chip, ping, boop, bloops, and zap only when `zap: on`), it runs that bot's `orca bot create --offer` line. Echo is not a bot. You press Create bot on each card. The card creates nothing until you do. `orca bot create` without `--offer` refuses.
-3. A later project: bots that already exist are left alone. It does not replace a soul, and it does not change permissions, the agent, or Look around, unless you ask.
-4. It asks you to create this project's group and this project's automations, saved disabled.
-
-After each offer, wait until the card says the bot exists, then let the prompt continue. It will tell you to paste `bots/<name>/SOUL.md` for a bot you just created.
-
-Check: `orca bot list` shows beep, buzz, blip, chip, ping, boop, and bloops. It shows zap only when this project's file sets `zap: on`. It does not show an Echo bot. A second run of the prompt does not offer those names again.
-
-## Create the group
-
-There is no command that creates a group. When the prompt tells you to, do this in the app.
-
-In the sidebar's Bots section, select + (New bot or group), then New group. The dialog title is New group. The name field's placeholder is Name your group. Name the group for this project.
-
-Members, in this order: this lead, beep, buzz, blip, chip, ping, boop, bloops. Add zap only when `zap` is on. Do not add Echo. A bot cannot be listed twice in the same group. Names in one group have to be distinct. Select Create.
-
-A bot can be in more than one group. Do not remove the crew from a group another project already uses. At least one member lives on the computer that hosts the group. A bot on another computer can be added only from a paired computer. Post from the hosting computer's window.
-
-Inside the room, mention a bot with `@Name`. The same handoff from a bot's own chat is `orca orchestration send --to bot:<name> --type handoff`. `orca bot list` prints the address. The print output addresses a single-project lead as `bot:bleeps`. When this lead's name is not bleeps, use the address the list shows.
-
-Check: the sidebar shows the group, and its members are the lead plus the shared crew. Opening the room and typing `@` lists those members.
-
-## Automations
-
-Automations belong to one bot. The prompt creates this project's rules from `python3 scripts/bots print` and saves them with `--disabled`. Do not enable them in the same step.
-
-A GitHub rule can be limited with `in=<owner/repo>`. Without `in`, it listens wherever the bot hears. Put this repository in the automation's name so the next project does not reuse it.
-
-A schedule has no `in`. Chip, Boop, Blip, and Zap each get one schedule per project, and that schedule's prompt names this checkout so the bot reads this `orca.project.yaml`. Skip Zap's schedule when `zap` is off.
-
-Before you enable one, run:
-
-```bash
-orca automations trigger-options --bot <name>
+```text
+start this work: <prompt or GitHub / Jira / Linear / Discord ticket link>
 ```
 
-Enable it in the bot's panel only after that list includes the event. Your own GitHub login does not start a label or a comment. Someone else applies `bleeps:go`. A pull request you open wakes Ping only on the rule that says `from=me`.
+Bleeps runs the five stations end to end:
 
-Check: each new automation shows as paused or disabled in the bot's panel. Another project's automation is still there.
+1. **Intake & Triage:** Normalizes the prompt or ticket (`scripts/intake`), records state in `.bleeps/run.json` (`scripts/run-state`), and classifies `fast-track` (small 1–4 file fixes/chores, no guardrails) vs. `spec`.
+2. **Lightweight Spec + Fresh Spec Review (skipped on fast-track):** Drafts a 1-page `.bleeps/spec.md` (goal, constraints, non-goals, acceptance criteria) and spawns a fresh read-only reviewer to challenge it against the real codebase before code is written.
+3. **Fresh Build + Deterministic Test Loop:** Spawns an isolated worker in a worktree or sandbox to implement the change and loop on `scripts/fix-loop` (typecheck, lint, tests) until green, capped by `fix_rounds`. Nothing advances on red.
+4. **PR + Independent Review & Fix Loop:** Opens a PR targeting `develop`/`staging`. Once CI is green, runs a fresh read-only reviewer (optionally paired with CodeRabbit or Copilot via `review_external`) with evidence-backed findings. Fix cycles are strictly capped by `review_rounds` via `scripts/run-state review-round`.
+5. **Merge Gate:** `scripts/merge-pr check` plus GitHub branch protection gates the merge into `develop`/`staging`. Guardrail areas (auth, billing, payments, data deletion, migrations) wait for human sign-off. Promoting to `main` is always your call.
 
-## Optional: the chore lane
+## Optional extensions
 
-Skip this until you set `chore_lane: on`. The clicks, the app permissions, and the weekday window are in [chore lane setup](https://github.com/eljamez/bleeps-and-bloops/blob/develop/docs/chore-lane-setup.md). Do them in that order. The short list:
+Everything outside the core loop is off by default and completely optional:
 
-1. On `develop`, turn on **Do not allow bypassing the above settings**.
-2. Require `merge-gate` next to `check` and `e2e`.
-3. Turn on **Allow auto-merge**.
-4. Create a GitHub App. Permissions: Contents (read and write), Pull requests (read and write), Issues (read and write), and Administration (read and write). Install it on this repository. Put the app id in the secret `BLEEPS_APP_ID` and the private key in `BLEEPS_APP_PRIVATE_KEY`.
-5. Create the repository variable `BLEEPS_AUTOMERGE` and set it to `on`. Create a `bleeps:hold` label. Adding it to one pull request stops that pull request.
-6. Install the Renovate GitHub App. `renovate.json` in the factory repo requests patch and lockfile updates only. Renovate's own automerge stays off.
-
-Until the secrets exist, the merge job skips and logs why. The workflow merges a pass. The bot does not. `scripts/merge-pr --apply` does not merge.
-
-Check: with `BLEEPS_AUTOMERGE` unset, a chore pull request is not merged. After it is `on`, a pull request that `scripts/chore-lane` accepts can merge. A feature pull request does not.
-
-## Optional: an outside reviewer
-
-`review_external` defaults to `none`. That installs nothing. Ping still posts one summary and does not approve or merge.
-
-Set `coderabbit` or `copilot` in `orca.project.yaml` only after that reviewer is installed on this repository. Ping gathers those findings only then. Commit the file. Do not put the choice in a soul.
-
-Check: a pull request into `develop` gets one summary comment from Ping when the review automation is enabled. With `none`, that comment does not wait on CodeRabbit or Copilot.
+- **Chore lane (`chore_lane: on`):** Auto-merges qualifying low-risk maintenance PRs (dependency patches, docs drift) via `.github/workflows/chore-lane.yml` and `scripts/chore-lane`. Requires GitHub App secrets `BLEEPS_APP_ID` and `BLEEPS_APP_PRIVATE_KEY` plus repo variable `BLEEPS_AUTOMERGE=on`. Features never enter this lane.
+- **External PR reviewer (`review_external: coderabbit | copilot`):** Pairs an external PR reviewer with the independent read-only reviewer. Defaults to `none`.
+- **Scheduled scout (`proactive: on`):** Runs `scripts/bleeps-scout` on a schedule to file `bleeps:found` issues for failing tests, CI breaks, advisories, or debt. Never builds unticketed features.
+- **Post-run reflection & release notes (`zap: on`):** Use `scripts/bloops-reflect` to study runs or `zap: on` to draft `develop` → `main` release notes (never merges `main`).
 
 ## Check it worked
 
-From the Bleeps and Bloops checkout:
+Run the deterministic checks from your repository (or from the Bleeps and Bloops factory repo):
 
 ```bash
-python3 scripts/bots check
+python3 scripts/bleeps test
+python3 scripts/run-state --self-check
+python3 scripts/check-framework
+python3 scripts/check-orca
 ```
 
-You want the single line `ok`. A miss is a soul file, a skill link, or a command in this repository that drifted. It does not see the Orca bots on your computer. For those, `orca bot list` is the check.
-
-Then set `runtime: bots` in this project's `orca.project.yaml` and commit it.
-
-First ticket, end to end:
-
-1. Create a small issue.
-
-```bash
-gh issue create --title "Prove the crew" --body "A docs-only change. Pull requests target develop."
-```
-
-2. Wake the lead. A label you add yourself does not start the bot, because the bot acts as your GitHub login. Either someone else adds `bleeps:go`, or from the lead's chat you send the handoff `orca bot list` prints for that bot, with the issue number in the body: run the crew on that issue, and do not start a second crew from `issueCommand`.
-3. Expect, in order: the lead hands the issue to Beep, Beep writes a spec and does not write product code, Buzz opens a pull request into `develop`, Blip runs the tests, Echo is a fresh worker and writes `verify.md`, Ping posts one summary when that automation is enabled, and Bloops does not merge unless you asked. `main` does not move.
-4. Expect a pull request whose base is `develop`. The checks `check`, `e2e`, and `merge-gate` are the ones you required, when those workflows are on this repository.
-
-If `runtime` is still `issue-command`, the same issue starts when you launch an Orca workspace from it. Orca sends `issueCommand`. You do not need the bots for that path.
+Every command should exit `0`.
 
 ## Pause or stop
 
-- One project's schedule or GitHub rule: pause that automation in the bot's panel. The bot keeps running for other projects.
-- This project's lane: set `BLEEPS_AUTOMERGE` to anything other than `on`, or add `bleeps:hold` to one pull request.
-- One bot, everywhere it is used: in its settings, turn Active off. That pauses it for every project that shares it. Delete bot… removes it from every group.
-- Every bot: Settings → Bots → Enable bots, off. New messages and new automation runs stop. Folders, memory, and chats stay.
-
-No single kill command is in the bot CLI. Use the switches above.
+- Pause a single run by stopping the active harness session or adding the `bleeps:hold` label to its PR.
+- Pause automated chore merges immediately by setting the repository variable `BLEEPS_AUTOMERGE` to `off` (or setting `chore_lane: off` in `bleeps.yaml`).
+- Pause scheduled scouting by setting `proactive: off` in `bleeps.yaml`.
 
 ## When something fails
 
-- The Create bot card never appears. You pasted into a group room. Open the lead's Home chat and run the offer there.
-- A bot still has Full access. The create dialog does not ask. Set Permissions to Ask for approval after Create.
-- Your label or comment does nothing. Your own GitHub login does not start those events. Use `from=me` only on the pull-request rule that is meant to hear you, or have someone else apply `bleeps:go`.
-- The crew does not start while the computer sleeps. Wake the computer `host` names and leave Orca running. Requests wait up to a day.
-- `python3 scripts/bots check` is not `ok`. Read the lines it prints. Fix the file it names in this repository. Do not edit a bot's soul to silence it.
-- The prompt wants to link another project and the list is full. The cap is 20. Stop. A separate crew with different names is the fallback. Do not start that fallback unless you mean to.
-- Zap was created on a project where `zap` is off. Skip Zap's offer unless this project's file sets `zap: on`. Do not delete a Zap another project uses.
+- **Red tests after `fix_rounds`:** `scripts/fix-loop` exits `2` and stops before opening a PR. Read the failure summary, fix the blocker or clarify the test, and resume.
+- **Review findings after `review_rounds`:** `scripts/run-state review-round` exits `2` and marks the run `escalated` so agents never ping-pong forever. Review the remaining findings and decide.
+- **Guardrail hit:** `scripts/guardrails` exits `2` when auth, billing, payments, data deletion, or migrations change. Review and explicitly sign off before merging.
 <!-- setup:end -->

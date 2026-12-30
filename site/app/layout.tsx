@@ -31,12 +31,12 @@ export const metadata: Metadata = {
     template: "%s · Bleeps and Bloops",
   },
   description:
-    "Bleeps runs the crew and gets the work done, on the Orca agent harness. Bloops merges pull requests and studies each run. Start a new project or add it to one you have.",
+    "A harness-agnostic software factory framework built around one orchestrator, fresh isolated phase workers, deterministic gates, and an independent read-only reviewer.",
   alternates: { canonical: "/" },
   openGraph: {
     title: "Bleeps and Bloops",
     description:
-      "Bleeps runs the crew and gets the work done, on the Orca agent harness. Bloops merges pull requests and studies each run.",
+      "A harness-agnostic software factory framework built around one orchestrator, fresh isolated phase workers, deterministic gates, and an independent read-only reviewer.",
     url: "https://bleepsandbloops.com",
     siteName: "Bleeps and Bloops",
     type: "website",

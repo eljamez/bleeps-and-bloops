@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Bloops' merge gate. develop only. Never calls GitHub's auto-merge setting.
+"""Deterministic merge gate. Targets develop or staging only. Never main.
 
---apply is refused on purpose. Turning on GitHub auto-merge is still an open
-question. The script reports whether the gates passed.
+--apply is refused on purpose. The script reports whether the gates passed.
 """
 
 from __future__ import annotations
@@ -11,6 +10,7 @@ import json
 import sys
 
 VERDICT_OK = "Ready to ship"
+ALLOWED_BASES = {"develop", "staging"}
 
 
 def parse_flags(argv: list[str]) -> dict[str, str]:
@@ -20,6 +20,10 @@ def parse_flags(argv: list[str]) -> dict[str, str]:
         token = argv[index]
         if token == "--tests-passed":
             flags["tests-passed"] = "yes"
+            index += 1
+            continue
+        if token == "--signed-off":
+            flags["signed-off"] = "yes"
             index += 1
             continue
         if token == "--dry-run":
@@ -55,13 +59,13 @@ def evaluate(flags: dict[str, str]) -> tuple[dict, int]:
     if base == "main":
         body["reason"] = "refuses main"
         return body, 2
-    if base != "develop":
-        body["reason"] = "merge target must be develop"
+    if base not in ALLOWED_BASES:
+        body["reason"] = "merge target must be develop or staging"
         return body, 2
-    if risk == "high":
-        body["reason"] = "waiting-for-james"
+    if risk == "high" and flags.get("signed-off") != "yes":
+        body["reason"] = "waiting-for-owner-sign-off"
         return body, 2
-    if risk not in {"low", "medium"}:
+    if risk not in {"low", "medium", "high"}:
         body["reason"] = "risk must be low, medium, or high"
         return body, 2
     if verdict != VERDICT_OK:
@@ -71,7 +75,7 @@ def evaluate(flags: dict[str, str]) -> tuple[dict, int]:
         body["reason"] = "tests did not pass"
         return body, 2
     body["wouldMerge"] = True
-    body["into"] = "develop"
+    body["into"] = base
     body["reason"] = "gates passed; this script does not merge. A qualifying chore is merged by the lane workflow."
     return body, 0
 
@@ -79,8 +83,8 @@ def evaluate(flags: dict[str, str]) -> tuple[dict, int]:
 def main(argv: list[str]) -> int:
     if not argv or argv[0] in {"-h", "--help"}:
         print(
-            "usage: merge-pr check --base develop --verdict 'Ready to ship' "
-            "--tests-passed --risk low|medium|high [--dry-run]",
+            "usage: merge-pr check --base develop|staging --verdict 'Ready to ship' "
+            "--tests-passed --risk low|medium|high [--signed-off] [--dry-run]",
             file=sys.stderr,
         )
         return 0 if argv and argv[0] in {"-h", "--help"} else 2
