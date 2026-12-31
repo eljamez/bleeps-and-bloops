@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+"""Deterministic pipeline run state and review retry-cap tracker.
+
+Stores local state in .bleeps/run.json inside the active worktree (never committed).
+Reads review_rounds (default 2, integer 0-10) and target_branch (default develop)
+from bleeps.yaml (or orca.project.yaml).
+
+Exit codes for review-round:
+  0: verdict is approved (Ready to ship)
+  3: changes-requested and review rounds remain — route back to worker to fix
+  2: review_rounds exhausted — escalate to human, stop ping-ponging
+  1: invalid arguments or unreadable state
+"""
+
+from __future__ import annotations
+
+import importlib.machinery
+import importlib.util
+import json
+import os
+import sys
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+STATIONS = ("intake", "spec", "spec-review", "build", "review", "merge", "done", "escalated")
+PATHS = ("fast-track", "spec")
+SOURCES = ("prompt", "ticket")
+TARGETS = ("develop", "staging")
+
+
+def load_bleeps():
+    path = Path(__file__).resolve().parent / "bleeps"
+    loader = importlib.machinery.SourceFileLoader("bleeps_cli_run_state", str(path))
+    spec = importlib.util.spec_from_loader("bleeps_cli_run_state", loader)
+    if spec is None:
+        raise SystemExit("run-state: cannot load scripts/bleeps")
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+def worktree() -> Path:
+    raw = os.environ.get("ORCA_WORKTREE_PATH")
+    return Path(raw).resolve() if raw else Path.cwd().resolve()
+
+
+def state_path(root: Path) -> Path:
+    return root / ".bleeps" / "run.json"
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def max_review_rounds(project: dict[str, str]) -> int:
+    raw = project.get("review_rounds", "2")
+    try:
+        value = int(raw)
+    except ValueError:
+        raise SystemExit(f"run-state: review_rounds must be an integer 0-10, got {raw!r}")
+    if value < 0 or value > 10:
+        raise SystemExit(f"run-state: review_rounds must be 0-10, got {value}")
+    return value
+
+
+def default_target(project: dict[str, str]) -> str:
+    raw = project.get("target_branch", "develop")
+    if raw not in TARGETS:
+        raise SystemExit(f"run-state: target_branch must be develop or staging, got {raw!r}")
+    return raw
+
+
+def parse_flags(argv: list[str]) -> dict[str, str]:
+    flags: dict[str, str] = {}
+    i = 0
+    while i < len(argv):
+        tok = argv[i]
+        if tok.startswith("--") and i + 1 < len(argv):
+            flags[tok[2:]] = argv[i + 1]
+            i += 2
+            continue
+        i += 1
+    return flags
+
+
+def write_state(root: Path, state: dict) -> None:
+    path = state_path(root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(state, indent=2) + "\n")
+
+
+def read_state(root: Path) -> dict:
+    path = state_path(root)
+    if not path.exists():
+        raise SystemExit(f"run-state: no active run at {path}")
+    try:
+        return json.loads(path.read_text())
+    except json.JSONDecodeError as err:
+        raise SystemExit(f"run-state: unreadable state file {path}: {err}")
+
+
+def cmd_init(root: Path, flags: dict[str, str]) -> int:
+    project = load_bleeps().load_project(root)
+    source = flags.get("source", "prompt")
+    if source not in SOURCES:
+        raise SystemExit(f"run-state: --source must be one of {SOURCES}")
+    path_kind = flags.get("path", "spec")
+    if path_kind not in PATHS:
+        raise SystemExit(f"run-state: --path must be one of {PATHS}")
+    title = flags.get("title", "").strip()
+    if not title:
+        raise SystemExit("run-state: --title is required")
+    target = flags.get("target", default_target(project))
+    if target not in TARGETS:
+        raise SystemExit(f"run-state: --target must be develop or staging, got {target!r}")
+    cap = max_review_rounds(project)
+    first_station = "build" if path_kind == "fast-track" else "spec"
+    state = {
+        "version": 1,
+        "source": source,
+        "title": title,
+        "path": path_kind,
+        "target_branch": target,
+        "station": first_station,
+        "review_round": 0,
+        "max_review_rounds": cap,
+        "status": "in_progress",
+        "history": [
+            {"at": now_iso(), "event": "init", "path": path_kind, "station": first_station}
+        ],
+    }
+    write_state(root, state)
+    print(json.dumps(state, indent=2))
+    return 0
+
+
+def cmd_advance(root: Path, flags: dict[str, str]) -> int:
+    station = flags.get("station", "")
+    if station not in STATIONS:
+        raise SystemExit(f"run-state: --station must be one of {STATIONS}")
+    state = read_state(root)
+    state["station"] = station
+    if station == "done":
+        state["status"] = "done"
+    elif station == "escalated":
+        state["status"] = "escalated"
+    else:
+        state["status"] = "in_progress"
+    entry = {"at": now_iso(), "event": "advance", "station": station}
+    if flags.get("notes"):
+        entry["notes"] = flags["notes"]
+    state.setdefault("history", []).append(entry)
+    write_state(root, state)
+    print(json.dumps(state, indent=2))
+    return 0
+
+
+def cmd_review_round(root: Path, flags: dict[str, str]) -> int:
+    verdict = flags.get("verdict", "")
+    if verdict not in {"approved", "changes-requested"}:
+        raise SystemExit("run-state: --verdict must be approved or changes-requested")
+    state = read_state(root)
+    notes = flags.get("notes", "")
+    if verdict == "approved":
+        state["station"] = "merge"
+        state["status"] = "in_progress"
+        state.setdefault("history", []).append(
+            {"at": now_iso(), "event": "review", "verdict": "approved", "notes": notes}
+        )
+        write_state(root, state)
+        print(json.dumps({"verdict": "approved", "next": "merge", "round": state["review_round"]}, indent=2))
+        return 0
+
+    state["review_round"] = int(state.get("review_round", 0)) + 1
+    cap = int(state.get("max_review_rounds", 2))
+    if state["review_round"] <= cap:
+        state["station"] = "build"
+        state["status"] = "in_progress"
+        state.setdefault("history", []).append(
+            {"at": now_iso(), "event": "review", "verdict": "changes-requested", "round": state["review_round"], "notes": notes}
+        )
+        write_state(root, state)
+        print(
+            json.dumps(
+                {
+                    "verdict": "changes-requested",
+                    "next": "fix",
+                    "round": state["review_round"],
+                    "max_review_rounds": cap,
+                },
+                indent=2,
+            )
+        )
+        return 3
+
+    state["station"] = "escalated"
+    state["status"] = "escalated"
+    state.setdefault("history", []).append(
+        {"at": now_iso(), "event": "escalated", "reason": "review_rounds_exhausted", "round": state["review_round"], "notes": notes}
+    )
+    write_state(root, state)
+    print(
+        json.dumps(
+            {
+                "verdict": "changes-requested",
+                "next": "escalate",
+                "round": state["review_round"],
+                "max_review_rounds": cap,
+            },
+            indent=2,
+        )
+    )
+    return 2
+
+
+def cmd_status(root: Path) -> int:
+    state = read_state(root)
+    print(json.dumps(state, indent=2))
+    return 0
+
+
+def self_check() -> int:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "bleeps.yaml").write_text("target_branch: staging\nreview_rounds: 2\n")
+        assert cmd_init(root, {"source": "prompt", "title": "Fix typo", "path": "fast-track"}) == 0
+        st = read_state(root)
+        assert st["station"] == "build" and st["target_branch"] == "staging", st
+
+        assert cmd_init(root, {"source": "ticket", "title": "Add webhooks", "path": "spec"}) == 0
+        st = read_state(root)
+        assert st["station"] == "spec", st
+        assert cmd_advance(root, {"station": "review"}) == 0
+        assert cmd_review_round(root, {"verdict": "changes-requested", "notes": "round 1"}) == 3
+        assert cmd_review_round(root, {"verdict": "changes-requested", "notes": "round 2"}) == 3
+        assert cmd_review_round(root, {"verdict": "changes-requested", "notes": "round 3"}) == 2
+        st = read_state(root)
+        assert st["status"] == "escalated" and st["station"] == "escalated", st
+
+        assert cmd_init(root, {"source": "prompt", "title": "Clean PR", "path": "spec", "target": "develop"}) == 0
+        assert cmd_review_round(root, {"verdict": "approved"}) == 0
+        st = read_state(root)
+        assert st["station"] == "merge", st
+    print("ok")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    if not argv or argv[0] in {"-h", "--help"}:
+        print(
+            "usage: run-state <init|advance|review-round|status|--self-check> [flags]",
+            file=sys.stderr,
+        )
+        return 0 if argv and argv[0] in {"-h", "--help"} else 2
+    cmd = argv[0]
+    if cmd == "--self-check":
+        return self_check()
+    root = worktree()
+    flags = parse_flags(argv[1:])
+    if cmd == "init":
+        return cmd_init(root, flags)
+    if cmd == "advance":
+        return cmd_advance(root, flags)
+    if cmd == "review-round":
+        return cmd_review_round(root, flags)
+    if cmd == "status":
+        return cmd_status(root)
+    print(f"run-state: unknown command {cmd!r}", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

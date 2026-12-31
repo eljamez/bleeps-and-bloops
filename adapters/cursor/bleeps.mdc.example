@@ -1,0 +1,12 @@
+---
+description: Bleeps and Bloops single-orchestrator software factory workflow
+alwaysApply: true
+---
+
+When asked to **"start this work"** (from a prompt or a GitHub/Jira/Linear/Discord ticket), act as the **Bleeps** orchestrator following `framework/orchestrator.md` and `bleeps.yaml`:
+
+1. **Intake & Triage (`framework/phases/01-intake.md`):** Normalize the prompt or ticket (`python3 scripts/intake`), classify `fast-track` (<= `fast_track_max_files` files, low risk) vs. `spec`, and initialize state with `python3 scripts/run-state init`.
+2. **Spec + Fresh Spec Review (`02-spec.md`, `03-spec-review.md`):** Skipped on fast-track. Write a 1-page `.bleeps/spec.md` and challenge it with a fresh read-only review pass against the codebase.
+3. **Build + Deterministic Test Loop (`04-build.md`):** Implement in an isolated worktree/sandbox and run `python3 scripts/fix-loop` until green (capped by `fix_rounds`). Never advance on red.
+4. **PR + Independent Review Loop (`05-review.md`):** Open a PR targeting `develop`/`staging`. Once CI is green, run a fresh read-only reviewer against the diff and spec, tracking rounds with `python3 scripts/run-state review-round` (capped by `review_rounds`).
+5. **Merge Gate (`06-merge.md`):** Gate with `python3 scripts/merge-pr check` and branch protection. Never merge to `main` and never build unticketed features.

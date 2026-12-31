@@ -8,28 +8,39 @@ type Station = {
 };
 
 type SystemFacts = {
-  crew: { name: string; job: string }[];
+  orchestrator: { name: string; trigger: string; job: string };
+  reviewer: { name: string; job: string };
+  adapters: { id: string; label: string; path: string; summary: string }[];
+  phases: { path: string; title: string }[];
+  extensions: {
+    id: string;
+    label: string;
+    key: string;
+    default: string;
+    path: string;
+    summary: string;
+  }[];
   ticketSources: { id: string; label: string }[];
   githubRequired: boolean;
   fixRounds: number;
+  reviewRounds: number;
+  fastTrackMaxFiles: number;
   scripts: { path: string; who: string }[];
-  configKeys: string[];
   defaults: {
-    proactive: string;
-    host: string;
-    runtime: string;
+    target_branch: string;
+    harness: string;
+    fast_track_max_files: string;
+    fix_rounds: string;
+    review_rounds: string;
+    review_external: string;
     chore_lane: string;
     chore_lane_classes: string;
-    review_external: string;
+    proactive: string;
     zap: string;
-    scout_cap: string;
-    scout_schedule: string;
-    scout_time: string;
-    router: string;
-    scout_provider: string;
-    jev_url: string;
+    host: string;
+    runtime: string;
   };
-  roles: { name: string; provider: string; model: string; tier: string; route: string }[];
+  configKeys: string[];
   pipeline: Station[];
 };
 
@@ -49,6 +60,10 @@ export function fill(text: string): string {
   return text
     .split("{{fixRounds}}")
     .join(String(system.fixRounds))
+    .split("{{reviewRounds}}")
+    .join(String(system.reviewRounds))
+    .split("{{fastTrackMaxFiles}}")
+    .join(String(system.fastTrackMaxFiles))
     .split("{{sources}}")
     .join(sourceList());
 }

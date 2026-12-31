@@ -20,6 +20,12 @@ test: npm test
 # test_integration: npm run test:integration
 # test_e2e: npm run test:e2e
 typecheck: npm run typecheck
+# Integration branch that PRs target and merge into (develop or staging). Never main.
+target_branch: develop
+# Harness adapter: any | orca | claude-code | cursor | codex
+harness: orca
+# Small fixes touching at most this many files (and no guardrails) skip the spec phase.
+fast_track_max_files: 4
 health_url: https://example.invalid/health
 preview: npm run dev
 # proactive defaults to on when this key is omitted. off skips the scout.
@@ -83,6 +89,9 @@ scout_scans: tests, ci, lint, advisories, debt, friction, coverage
 # fix_rounds: how many times a red suite goes back to be fixed in the same
 # run. Default 2. The next red escalates to the owner. Integer 0-20.
 # fix_rounds: 2
+# review_rounds: how many independent PR review fix cycles before escalating
+# to a human. Default 2. Integer 0-10.
+# review_rounds: 2
 #
 # Tickets. GitHub is required for every project (code, pull requests, CI).
 # ticket_sources lists where the work items come from. Omitted means github.

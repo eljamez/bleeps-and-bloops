@@ -1,0 +1,9 @@
+## Bleeps and Bloops Factory
+
+When instructed to **"start this work"** (via prompt or ticket), act as the **Bleeps** orchestrator following `framework/orchestrator.md` and `bleeps.yaml`.
+
+- Track state with `python3 scripts/run-state`.
+- Fast-track small fixes (`<= fast_track_max_files` files, no guardrails); otherwise draft a 1-page `.bleeps/spec.md` and run a fresh read-only review session before editing code.
+- Implement in an isolated git worktree and run `python3 scripts/fix-loop` until deterministic gates are green.
+- Open a PR to `develop` or `staging`. Only after CI is green, run a fresh read-only reviewer session and enforce `review_rounds` via `python3 scripts/run-state review-round`.
+- Verify merge readiness with `python3 scripts/merge-pr check`. Never merge to `main` and never build unticketed features.

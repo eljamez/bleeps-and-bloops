@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Validate the harness-agnostic Bleeps and Bloops framework."""
+
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+REQUIRED_FRAMEWORK = (
+    "framework/README.md",
+    "framework/orchestrator.md",
+    "framework/state-contract.md",
+    "framework/project-config.schema.yaml",
+    "framework/bootstrap-prompt.md",
+    "framework/phases/01-intake.md",
+    "framework/phases/02-spec.md",
+    "framework/phases/03-spec-review.md",
+    "framework/phases/04-build.md",
+    "framework/phases/05-review.md",
+    "framework/phases/06-merge.md",
+    "framework/extensions/chore-lane.md",
+    "framework/extensions/scout.md",
+    "framework/extensions/reflect.md",
+    "framework/extensions/release.md",
+)
+
+REQUIRED_ADAPTERS = (
+    "adapters/README.md",
+    "adapters/orca/README.md",
+    "adapters/orca/bootstrap.md",
+    "adapters/claude-code/README.md",
+    "adapters/claude-code/CLAUDE.md.example",
+    "adapters/cursor/README.md",
+    "adapters/cursor/bleeps.mdc.example",
+    "adapters/codex/README.md",
+    "adapters/codex/AGENTS.md.example",
+)
+
+BANNED = ("bb:kick-off", "game controller", "Kent", "James Hall")
+
+
+def require(cond: bool, msg: str) -> None:
+    if not cond:
+        raise SystemExit(f"check-framework: {msg}")
+
+
+def main() -> int:
+    for rel in REQUIRED_FRAMEWORK + REQUIRED_ADAPTERS:
+        path = ROOT / rel
+        require(path.exists(), f"missing {rel}")
+        text = path.read_text()
+        require(len(text.strip()) > 50, f"{rel} is too short")
+        for phrase in BANNED:
+            require(phrase not in text, f"{rel} contains banned phrase {phrase!r}")
+
+    orch = (ROOT / "framework/orchestrator.md").read_text()
+    for needle in (
+        "start this work",
+        "fast-track",
+        "fresh, read-only reviewer",
+        "scripts/fix-loop",
+        "scripts/run-state",
+        "scripts/merge-pr",
+        "develop",
+        "staging",
+        "Never build unticketed",
+    ):
+        require(needle in orch, f"framework/orchestrator.md missing {needle!r}")
+
+    prompt = (ROOT / "framework/bootstrap-prompt.md").read_text()
+    require(not re.search(r"\bJames\b", prompt), "framework/bootstrap-prompt.md must not name James")
+    for needle in ("bleeps.yaml", "start this work", "orca", "claude-code", "cursor", "codex"):
+        require(needle in prompt, f"framework/bootstrap-prompt.md missing {needle!r}")
+
+    example = (ROOT / "examples/bleeps.yaml").read_text()
+    for key in ("install:", "test:", "target_branch:", "harness:", "fast_track_max_files:", "fix_rounds:", "review_rounds:", "ticket_sources:"):
+        require(key in example, f"examples/bleeps.yaml missing {key}")
+
+    # Verify scripts/bleeps loads bleeps.yaml first
+    with tempfile.TemporaryDirectory() as tmp:
+        proj = Path(tmp)
+        (proj / "bleeps.yaml").write_text("test: echo from-bleeps-yaml\n")
+        res = subprocess.run(
+            [sys.executable, str(ROOT / "scripts/bleeps"), "test"],
+            cwd=proj,
+            capture_output=True,
+            text=True,
+        )
+        require(res.returncode == 0 and "from-bleeps-yaml" in res.stdout, f"bleeps.yaml load failed: {res.stdout} {res.stderr}")
+
+    # Verify run-state self-check
+    rs = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/run-state"), "--self-check"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    require(rs.returncode == 0, f"run-state --self-check failed: {rs.stdout} {rs.stderr}")
+
+    print("ok")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

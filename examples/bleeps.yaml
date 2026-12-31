@@ -1,0 +1,66 @@
+# Copy to your repository root as bleeps.yaml (or orca.project.yaml for Orca).
+# scripts/bleeps reads bleeps.yaml first and falls back to orca.project.yaml.
+# Keys that end in _env are environment variable names. Never put a secret here.
+
+install: npm ci
+test: npm test
+typecheck: npm run typecheck
+
+# Integration branch that agent PRs target and merge into (develop or staging). Never main.
+target_branch: develop
+
+# Harness adapter: any | orca | claude-code | cursor | codex
+harness: any
+
+# Small fixes touching at most this many files (and no guardrails) skip the spec phase.
+fast_track_max_files: 4
+
+# Hard retry caps before escalating to a human.
+fix_rounds: 2
+review_rounds: 2
+
+# Independent PR review can optionally pair with an external reviewer: none | coderabbit | copilot
+review_external: none
+
+# Ticket sources. GitHub is always required for code, pull requests, and CI.
+# Docs: docs/tickets.md. Check: python3 scripts/check-ticket-sources
+ticket_sources: github
+# github_token_env: GH_TOKEN
+# github_repo: owner/name
+# github_project_owner: owner
+# github_project_number: 1
+# jira_base_url: https://example.atlassian.net
+# jira_email_env: JIRA_EMAIL
+# jira_token_env: JIRA_API_TOKEN
+# jira_project: PROJ
+# linear_api_key_env: LINEAR_API_KEY
+# linear_team: ENG
+# discord_token_env: DISCORD_BOT_TOKEN
+# discord_channel_id: "123"
+# discord_guild_id: "456"
+
+# Optional split test commands (when a project runs separate suites).
+# test_unit: npm run test:unit
+# test_integration: npm run test:integration
+# test_e2e: npm run test:e2e
+
+# Optional extensions (all off by default).
+chore_lane: off
+chore_lane_classes: deps-patch,docs-drift
+proactive: off
+zap: off
+
+# Optional Orca runtime & host settings (only needed when using the Orca adapter).
+host: local
+runtime: issue-command
+# health_url: http://localhost:3000/api/health
+# preview: https://preview.example.com
+# scout_schedule: daily
+# scout_time: "09:00"
+# scout_cap: 2
+# scout_scans: tests, ci, lint, advisories, debt, friction, coverage
+# scout_provider: claude
+# error_tracking: ""
+# router: off
+# jev_key_env: JEV_API_KEY
+# jev_url: http://127.0.0.1:4000

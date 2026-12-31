@@ -1,191 +1,270 @@
 {
-  "crew": [
+  "orchestrator": {
+    "name": "Bleeps",
+    "trigger": "start this work",
+    "job": "Single orchestrator per project. Takes a prompt or ticket, tracks run state in .bleeps/run.json, runs fresh isolated phase workers, enforces retry caps, and gates merges into develop or staging."
+  },
+  "reviewer": {
+    "name": "Independent reviewer",
+    "job": "Fresh, read-only session with no edit permissions on product code. Challenges the 1-page spec against the codebase before implementation, then reviews the PR diff against the spec once CI is green."
+  },
+  "adapters": [
     {
-      "name": "Beep",
-      "job": "Plans the ticket and writes the spec. No product code."
+      "id": "orca",
+      "label": "Orca",
+      "path": "adapters/orca/README.md",
+      "summary": "First-class adapter using orca.yaml (issueCommand or one lead Bleeps bot) and Orca git worktrees."
     },
     {
-      "name": "Buzz",
-      "job": "Builds the change in an Orca worktree. Does not certify it."
+      "id": "claude-code",
+      "label": "Claude Code",
+      "path": "adapters/claude-code/README.md",
+      "summary": "CLAUDE.md entrypoint with git worktree isolation and fresh read-only subagent review passes."
     },
     {
-      "name": "Blip",
-      "job": "QA lead. Owns the suites. A red suite loops in the run."
+      "id": "cursor",
+      "label": "Cursor",
+      "path": "adapters/cursor/README.md",
+      "summary": ".cursor/rules/bleeps.mdc rule with worktree or cloud sandbox isolation and read-only review."
     },
     {
-      "name": "Echo",
-      "job": "Independent verify. Read-only, in a fresh session."
+      "id": "codex",
+      "label": "Codex / Generic CLI",
+      "path": "adapters/codex/README.md",
+      "summary": "AGENTS.md entrypoint with git worktree add and fresh read-only CLI invocations."
+    }
+  ],
+  "phases": [
+    {
+      "path": "framework/phases/01-intake.md",
+      "title": "01. Intake & Triage"
     },
     {
-      "name": "Chip",
-      "job": "Scout. Files findings. A feature is filed and not started."
+      "path": "framework/phases/02-spec.md",
+      "title": "02. Lightweight Spec"
     },
     {
-      "name": "Ping",
-      "job": "Reviews pull requests into develop. One summary. Does not merge."
+      "path": "framework/phases/03-spec-review.md",
+      "title": "03. Fresh Read-Only Spec Review"
     },
     {
-      "name": "Boop",
-      "job": "Opens one chore pull request. Does not build a feature."
+      "path": "framework/phases/04-build.md",
+      "title": "04. Fresh Build + Deterministic Test Loop"
     },
     {
-      "name": "Bloops",
-      "job": "Merges through a script when you say so, then studies the run."
+      "path": "framework/phases/05-review.md",
+      "title": "05. Independent PR Review + Capped Fix Loop"
     },
     {
-      "name": "Zap",
-      "job": "Off unless you set zap on. Drafts develop-to-main notes. Never merges main."
+      "path": "framework/phases/06-merge.md",
+      "title": "06. Deterministic Merge Gate"
+    }
+  ],
+  "extensions": [
+    {
+      "id": "chore-lane",
+      "label": "Chore lane",
+      "key": "chore_lane",
+      "default": "off",
+      "path": "framework/extensions/chore-lane.md",
+      "summary": "Opt-in GitHub Actions workflow that squash-merges qualifying low-risk chores (dependency patches, docs drift). Features never enter this lane."
+    },
+    {
+      "id": "scout",
+      "label": "Scheduled scout",
+      "key": "proactive",
+      "default": "off",
+      "path": "framework/extensions/scout.md",
+      "summary": "Opt-in scheduled patrol (scripts/bleeps-scout) that files bleeps:found issues for failing tests, CI breaks, advisories, or debt. Never builds unticketed features."
+    },
+    {
+      "id": "reflect",
+      "label": "Post-run reflection",
+      "key": "manual",
+      "default": "off",
+      "path": "framework/extensions/reflect.md",
+      "summary": "Opt-in retro (scripts/bloops-reflect) that studies completed runs and proposes concrete script, skill, or doc improvements as normal issues or PRs."
+    },
+    {
+      "id": "release",
+      "label": "Release notes",
+      "key": "zap",
+      "default": "off",
+      "path": "framework/extensions/release.md",
+      "summary": "Opt-in release notes drafting for human-reviewed develop/staging to main pull requests. Never merges main."
     }
   ],
   "ticketSources": [
-    { "id": "github", "label": "GitHub issues" },
-    { "id": "github-project", "label": "a GitHub Project" },
-    { "id": "jira", "label": "Jira" },
-    { "id": "discord", "label": "Discord" },
-    { "id": "linear", "label": "Linear" }
+    {
+      "id": "github",
+      "label": "GitHub"
+    },
+    {
+      "id": "github-project",
+      "label": "GitHub Projects"
+    },
+    {
+      "id": "jira",
+      "label": "Jira"
+    },
+    {
+      "id": "discord",
+      "label": "Discord"
+    },
+    {
+      "id": "linear",
+      "label": "Linear"
+    }
   ],
   "githubRequired": true,
   "fixRounds": 2,
+  "reviewRounds": 2,
+  "fastTrackMaxFiles": 4,
   "scripts": [
-    { "path": "scripts/kick-off", "who": "Beep" },
-    { "path": "scripts/intake", "who": "Beep" },
-    { "path": "scripts/fix-loop", "who": "Blip" },
-    { "path": "scripts/orca-verify", "who": "Blip" },
-    { "path": "scripts/verify", "who": "Echo" },
-    { "path": "scripts/merge-pr", "who": "Bloops" },
-    { "path": "scripts/classify-pr", "who": "Ping" },
-    { "path": "scripts/chore-lane", "who": "Bloops" },
-    { "path": "scripts/bleeps-scout", "who": "Chip" },
-    { "path": "scripts/bloops-reflect", "who": "Bloops" },
-    { "path": "scripts/check-ticket-sources", "who": "You" },
-    { "path": "scripts/providers", "who": "Crew" },
-    { "path": "scripts/bots", "who": "You" }
+    {
+      "path": "scripts/intake",
+      "who": "Bleeps (ticket intake from every configured source)"
+    },
+    {
+      "path": "scripts/run-state",
+      "who": "Bleeps (run state in .bleeps/run.json and review_rounds retry cap)"
+    },
+    {
+      "path": "scripts/fix-loop",
+      "who": "Build worker (deterministic test/typecheck loop capped by fix_rounds)"
+    },
+    {
+      "path": "scripts/orca-verify",
+      "who": "Deterministic verification (test and typecheck gates)"
+    },
+    {
+      "path": "scripts/guardrails",
+      "who": "Guardrail detector (auth, billing, payments, data deletion, migrations)"
+    },
+    {
+      "path": "scripts/verify",
+      "who": "Independent reviewer (verdict check)"
+    },
+    {
+      "path": "scripts/merge-pr",
+      "who": "Deterministic merge gate (develop or staging only; refuses main)"
+    },
+    {
+      "path": "scripts/classify-pr",
+      "who": "Optional chore lane (classifies PRs and blocks unticketed features)"
+    },
+    {
+      "path": "scripts/chore-lane",
+      "who": "Optional chore lane workflow gate"
+    },
+    {
+      "path": "scripts/bleeps-scout",
+      "who": "Optional scheduled scout patrol"
+    },
+    {
+      "path": "scripts/bloops-reflect",
+      "who": "Optional post-run reflection"
+    },
+    {
+      "path": "scripts/check-ticket-sources",
+      "who": "Ticket source config validator"
+    },
+    {
+      "path": "scripts/check-framework",
+      "who": "Framework, adapter, and state-contract validator"
+    },
+    {
+      "path": "scripts/providers",
+      "who": "Optional per-phase provider and model routing"
+    },
+    {
+      "path": "scripts/bots",
+      "who": "Optional Orca single-bot/automation helper"
+    }
   ],
+  "defaults": {
+    "target_branch": "develop",
+    "harness": "any",
+    "fast_track_max_files": "4",
+    "fix_rounds": "2",
+    "review_rounds": "2",
+    "review_external": "none",
+    "chore_lane": "off",
+    "chore_lane_classes": "deps-patch,docs-drift",
+    "proactive": "off",
+    "zap": "off",
+    "host": "local",
+    "runtime": "issue-command"
+  },
   "configKeys": [
     "install",
     "test",
     "typecheck",
+    "target_branch",
+    "harness",
+    "fast_track_max_files",
+    "fix_rounds",
+    "review_rounds",
+    "review_external",
+    "ticket_sources",
     "test_unit",
     "test_integration",
     "test_e2e",
-    "proactive",
-    "host",
-    "runtime",
     "chore_lane",
     "chore_lane_classes",
-    "review_external",
+    "proactive",
     "zap",
-    "scout_cap",
-    "scout_schedule",
-    "scout_time",
-    "scout_scans",
-    "scout_provider",
-    "router",
-    "jev_key_env",
-    "jev_url",
-    "beep_provider",
-    "beep_model",
-    "beep_tier",
-    "buzz_provider",
-    "buzz_model",
-    "buzz_tier",
-    "blip_provider",
-    "blip_model",
-    "blip_tier",
-    "echo_provider",
-    "echo_model",
-    "echo_tier",
-    "chip_provider",
-    "chip_model",
-    "chip_tier",
-    "bloops_provider",
-    "bloops_model",
-    "bloops_tier",
-    "ping_provider",
-    "ping_model",
-    "ping_tier",
-    "boop_provider",
-    "boop_model",
-    "boop_tier",
-    "zap_provider",
-    "zap_model",
-    "zap_tier",
-    "ticket_sources",
-    "fix_rounds"
-  ],
-  "defaults": {
-    "proactive": "on",
-    "host": "local",
-    "runtime": "issue-command",
-    "chore_lane": "off",
-    "chore_lane_classes": "deps-patch,docs-drift",
-    "review_external": "none",
-    "zap": "off",
-    "scout_cap": "2",
-    "scout_schedule": "daily",
-    "scout_time": "09:00",
-    "router": "off",
-    "scout_provider": "claude",
-    "jev_url": "http://127.0.0.1:4000"
-  },
-  "roles": [
-    { "name": "Beep", "provider": "claude", "model": "opus", "tier": "frontier", "route": "fixed" },
-    { "name": "Buzz", "provider": "claude", "model": "sonnet", "tier": "balanced", "route": "jev" },
-    { "name": "Blip", "provider": "claude", "model": "sonnet", "tier": "balanced", "route": "stall" },
-    { "name": "Echo", "provider": "claude", "model": "opus", "tier": "frontier", "route": "fixed" },
-    { "name": "Chip", "provider": "claude", "model": "haiku", "tier": "fast", "route": "jev" },
-    { "name": "Ping", "provider": "claude", "model": "sonnet", "tier": "balanced", "route": "fixed" },
-    { "name": "Boop", "provider": "claude", "model": "sonnet", "tier": "balanced", "route": "fixed" },
-    { "name": "Bloops", "provider": "claude", "model": "sonnet", "tier": "balanced", "route": "reflect" },
-    { "name": "Zap", "provider": "claude", "model": "sonnet", "tier": "balanced", "route": "fixed" }
+    "host",
+    "runtime"
   ],
   "pipeline": [
     {
       "kind": "step",
-      "title": "1. A ticket",
-      "body": "You file a ticket, or Chip files one. A project chooses from {{sources}}. GitHub is required. Code, pull requests, and CI stay on GitHub."
+      "title": "1. Intake & Triage",
+      "body": "Tell Bleeps “start this work” with a prompt or a ticket from {{sources}}. scripts/intake normalizes tickets and scripts/run-state initializes .bleeps/run.json. Small fixes touching at most {{fastTrackMaxFiles}} files with no guardrails fast-track past the spec phase."
     },
     {
       "kind": "step",
-      "title": "2. Spec and tasks",
-      "body": "Beep writes spec.md in specs/<issue>-<slug>/, and design.md only when the approach is the risky part. tasks.md is the checklist, and it includes the tests."
+      "title": "2. Lightweight Spec + Fresh Spec Review",
+      "body": "For features and multi-file work (skipped on fast-track), Bleeps drafts a concise 1-page .bleeps/spec.md (goal, constraints, non-goals, acceptance criteria). A fresh read-only reviewer challenges the spec against the real codebase before any code is written."
+    },
+    {
+      "kind": "gate",
+      "title": "Gate: Spec clear & safe?",
+      "body": "The independent reviewer confirms the spec matches the codebase and has concrete acceptance criteria.",
+      "hold": "Ambiguous requirements or guardrail areas (auth, billing, payments, data deletion, migrations) pause for human confirmation before coding starts."
     },
     {
       "kind": "step",
-      "title": "3. Build in an Orca worktree",
-      "body": "Buzz builds in an isolated worktree. Each role uses the provider and model in the factory table. A guardrail change uses the frontier model and waits for you. Blip runs scripts/fix-loop. When the suite is red, the failure goes back in the same run until it is green. fix_rounds caps that loop and defaults to {{fixRounds}}."
+      "title": "3. Fresh Build + Deterministic Test Loop",
+      "body": "Bleeps spawns an isolated worker in a git worktree or sandbox to implement the work and run scripts/fix-loop (install, typecheck, lint, tests) before any AI review."
+    },
+    {
+      "kind": "gate",
+      "title": "Gate: Deterministic suite green?",
+      "body": "All typechecks, linters, and tests must pass. A red suite loops back to fix on the spot, capped at {{fixRounds}} rounds by fix_rounds.",
+      "hold": "If the suite is still red after {{fixRounds}} rounds, scripts/fix-loop exits 2 and escalates to a human. Nothing opens a PR or reaches AI review on red."
     },
     {
       "kind": "step",
-      "title": "4. Independent verify",
-      "body": "Echo reads the work and writes verify.md. Echo is read-only, does not share the builder's context, and does not edit."
+      "title": "4. PR + Independent Review & Fix Loop",
+      "body": "Open a pull request targeting develop or staging. Once CI is green, a fresh read-only reviewer (optionally paired with review_external: coderabbit or copilot) reviews the diff against the spec with evidence-backed findings."
     },
     {
       "kind": "gate",
       "title": "Gate: Ready to ship?",
-      "body": "The verdict has to be “Ready to ship”, and the suite has to be green. That is the verdict that opens a pull request.",
-      "hold": "A red suite goes back to the fix loop. Any other verdict stops the line before a pull request."
+      "body": "Changes requested route back to the isolated worker to fix and re-test, strictly capped at {{reviewRounds}} rounds by scripts/run-state review-round.",
+      "hold": "Exhausting {{reviewRounds}} review rounds exits 2 and escalates to a human so agents never ping-pong forever."
     },
     {
       "kind": "step",
-      "title": "5. Pull request and review",
-      "body": "The pull request targets develop. Ping reviews it when you run the crew as bots, and posts one summary. review_external defaults to none, which installs nothing. Count a review only when it actually ran."
-    },
-    {
-      "kind": "gate",
-      "title": "Gate: All clear?",
-      "body": "Tests and the other required checks are green, verify says Ready to ship, reviews have no blocking findings, and a guardrail change has your sign-off.",
-      "hold": "A failed gate leaves the work on the branch."
+      "title": "5. Deterministic Merge Gate",
+      "body": "scripts/merge-pr check plus GitHub branch protection gates the merge into develop or staging once CI and independent review pass. Guardrail changes require explicit human sign-off."
     },
     {
       "kind": "step",
-      "title": "6. Merge to develop",
-      "body": "When you say so, Bloops reports the merge through scripts/merge-pr, then studies the run. The script does not merge by itself. chore_lane defaults to off. Set it on and a workflow squash-merges a chore that scripts/chore-lane accepts. Boop opens those chores. A feature waits for you."
-    },
-    {
-      "kind": "step",
-      "title": "7. You promote main",
-      "body": "You merge develop into main. The crew never touches main. Zap drafts the notes on that pull request when zap is on, and Zap never merges it."
+      "title": "6. Humans promote main",
+      "body": "Promoting develop or staging into main is always a human decision. Bleeps and scripts/merge-pr always refuse main."
     }
   ]
 }
